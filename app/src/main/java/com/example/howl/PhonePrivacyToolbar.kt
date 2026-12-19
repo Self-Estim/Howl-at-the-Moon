@@ -18,22 +18,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 private fun path(value: String) = PathParser().parsePathString(value).toPath()
 
-@Composable fun PhonePrivacyToolbar() {
-    val mode by Prefs.phonePrivacyMode.collectAsStateWithLifecycle()
+/** Kept as a reusable shortcut; all instances edit the same phone-owned selection. */
+@Composable fun PhonePrivacyToolbar() = PhonePrivacyButton()
+
+@Composable fun PhonePrivacyButton() {
     val visible = phoneNamesVisible()
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalArrangement = Arrangement.End) {
-        IconButton(onClick = {
-            when { mode == PhonePrivacyMode.ALWAYS -> PhonePrivacy.set(PhonePrivacyMode.DISCREET)
-                visible -> PhonePrivacy.set(PhonePrivacyMode.ALWAYS)
-                else -> PhonePrivacy.reveal() }
-        }, modifier = Modifier.size(48.dp).semantics {
-            contentDescription = when {
-                mode == PhonePrivacyMode.ALWAYS -> "Phone names always shown. Hide names"
-                visible -> "Phone names temporarily shown. Always show names"
-                else -> "Phone names hidden. Show names temporarily"
-            }
-        }) { PhonePrivacyEye(visible, mode == PhonePrivacyMode.ALWAYS) }
-    }
+    val mode = WatchDisplay.status().mode
+    IconButton(onClick = {
+        when (mode) {
+            dev.control.contract.DisplayMode.ALWAYS -> PhonePrivacy.set(PhonePrivacyMode.DISCREET)
+            dev.control.contract.DisplayMode.TEMPORARY -> PhonePrivacy.set(PhonePrivacyMode.ALWAYS)
+            else -> PhonePrivacy.reveal()
+        }
+    }, modifier = Modifier.size(48.dp).semantics {
+        contentDescription = when (mode) {
+            dev.control.contract.DisplayMode.ALWAYS -> "Phone names always shown. Hide names"
+            dev.control.contract.DisplayMode.TEMPORARY -> "Phone names temporarily shown. Always show names"
+            else -> "Phone names hidden. Show names temporarily"
+        }
+    }) { PhonePrivacyEye(visible, mode == dev.control.contract.DisplayMode.ALWAYS) }
 }
 
 @Composable private fun PhonePrivacyEye(visible: Boolean, locked: Boolean) {

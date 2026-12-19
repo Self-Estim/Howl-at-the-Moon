@@ -34,3 +34,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
         Text(TimerAcknowledgment.CHECKBOX)
     }
 }
+
+@Composable fun TimerDialogTitle(close: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Sleep / Wake", Modifier.weight(1f))
+        PhonePrivacyButton()
+        IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics {
+            contentDescription = "Close Sleep/Wake"
+        }) { Text("\u00d7", style = MaterialTheme.typography.headlineSmall) }
+    }
+}

@@ -83,7 +83,7 @@ fun wakeClock(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemD
     }
     AlertDialog(onDismissRequest = close, modifier = Modifier.imePadding(),
         properties = androidx.compose.ui.window.DialogProperties(decorFitsSystemWindows = false),
-        title = { Text("Sleep / Wake") }, text = {
+        title = { TimerDialogTitle(close) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             header()
             Text(WakeTimer.RESTART_NOTICE)

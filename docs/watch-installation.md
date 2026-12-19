@@ -5,8 +5,8 @@ Fork downloads and support are provided by Self-Estim, separately from the origi
 
 | Device | APK | Launcher name |
 | --- | --- | --- |
-| Android phone | **Howl-at-the-Moon-phone-2.2.2-moon.2.apk** | **Howl at the Moon** |
-| Wear OS watch | **Howl-at-the-Moon-watch-0.1.1.apk** | **Control** |
+| Android phone | **Howl-at-the-Moon-phone-2.2.2-moon.3.apk** | **Howl at the Moon** |
+| Wear OS watch | **Howl-at-the-Moon-watch-0.1.2.apk** | **Control** |
 
 Install the phone first. The watch is optional. Android 8/API 26 and Wear OS 3/API 30 are the
 build minimums; compatible Google Play services and your watch's own phone requirements also
@@ -24,7 +24,7 @@ Do not uninstall an existing app to get around a signature or downgrade error.
 
 ## 1. Install the phone APK
 
-1. Download **Howl-at-the-Moon-phone-2.2.2-moon.2.apk** from the
+1. Download **Howl-at-the-Moon-phone-2.2.2-moon.3.apk** from the
    [fork release page](https://github.com/Self-Estim/Howl-at-the-Moon/releases).
 2. Open your phone's Files app, go to Downloads and tap that APK.
 3. If Android asks, allow this Files app to install unknown apps, return and choose Install.
@@ -59,11 +59,11 @@ The example addresses/codes in illustrations are not values to enter on your wat
 ## 3A. Install the watch from the phone
 
 1. Install [Wear Installer 2 by Malcolm Bryant](https://play.google.com/store/apps/details?id=org.freepoc.wearinstaller2).
-2. Download **Howl-at-the-Moon-watch-0.1.1.apk** to the phone.
+2. Download **Howl-at-the-Moon-watch-0.1.2.apk** to the phone.
 3. In Wear Installer 2, enter the watch's current Wi-Fi address. If this phone installer is
    not paired for debugging, follow its pairing flow with the watch's temporary code/port.
 4. Return to the main Wireless debugging screen and supply its current connection port.
-5. Choose **Custom APK**, select **Howl-at-the-Moon-watch-0.1.1.apk**, and install it.
+5. Choose **Custom APK**, select **Howl-at-the-Moon-watch-0.1.2.apk**, and install it.
 
 Opening the watch APK in the phone's regular Files app does not send it to the watch.
 Windows debugging trust and Wear Installer 2 debugging trust are separate.
@@ -98,7 +98,7 @@ You can turn watch debugging off afterward; normal controller use does not requi
 2. Check **Allow paired watch control**. It defaults on for a new installation; an existing saved
    off choice stays off, so turn it on if needed. The HTTP remote API/key is a separate option and
    is not needed. Follow the app's permission guidance for background playback where required.
-3. Choose the watch's name-display preference. The phone has its own independent privacy setting.
+3. Choose the shared name-display mode using an eye shortcut on either device. Player, Activity, Recent files and Sleep/Wake use the same choice. Temporary reveal ends when the screen that revealed names leaves its viewing context; Always show remains saved. An update from separate privacy settings keeps names hidden unless both previous settings allowed permanent display.
 4. Open **Control** on the watch. Wait for phone-confirmed values. If Waveform's **Controller**
    is also installed, that is the separate watch app for Waveform.
 
@@ -124,7 +124,7 @@ for normal use. See [Android's Data Layer overview](https://developer.android.co
   Wake can choose its own file or activity; the choice is frozen when armed. A phone restart
   cancels Wake, and a missed or interrupted start is never queued for later retry.
 
-Use [the testing checklist](https://github.com/Self-Estim/Howl-at-the-Moon/blob/codex/howl-at-the-moon-public/docs/testing-moon.2.md)
+Use [the testing checklist](https://github.com/Self-Estim/Howl-at-the-Moon/blob/codex/howl-at-the-moon-public/docs/testing-moon.3.md)
 for this early release. Emulated checks do not establish physical-output or overnight reliability.
 
 ## Troubleshooting

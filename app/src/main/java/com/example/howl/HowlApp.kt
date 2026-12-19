@@ -38,6 +38,7 @@ class HowlApp : Application() {
                 if (states.isNotEmpty()) {
                     OutputManager.restoreOutputs(states)
                 }
+                WatchDisplay.initialize()
                 TimerAcknowledgment.initialize()
                 PowerLinks.initialize()
                 Generator.updateInfo()

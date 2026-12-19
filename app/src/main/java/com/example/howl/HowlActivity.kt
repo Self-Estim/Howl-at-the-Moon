@@ -47,6 +47,7 @@ class HowlActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         WatchControl.phoneVisible = true
+        WatchDisplay.foreground()
     }
 
     override fun onStop() {
@@ -124,7 +125,7 @@ fun HowlAppScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    Scaffold(topBar = { PhonePrivacyToolbar() }) { innerPadding ->
+    Scaffold { innerPadding ->
         val containerModifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)

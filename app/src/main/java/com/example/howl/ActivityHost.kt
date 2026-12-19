@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -152,6 +154,7 @@ class ActivityHostViewModel : ViewModel() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityHostPanel(
     viewModel: ActivityHostViewModel,
@@ -188,6 +191,10 @@ fun ActivityHostPanel(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PhonePrivacyButton()
+                    ModeSpeedControl("activity")
+                }
                 // Top Row: Controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -243,7 +250,6 @@ fun ActivityHostPanel(
                     }
                 }
 
-                ModeSpeedControl("activity")
                 SliderWithLabel(
                     label = "Random activity change probability",
                     value = activityChangeProbability,

@@ -12,12 +12,12 @@ is at your own risk. Preserve the original device instructions and read the in-a
 
 ## Initial testing release
 
-Phone **2.2.2-moon.2** and Wear OS **Control 0.1.1** are a matching pair.
+Phone **2.2.2-moon.3** and Wear OS **Control 0.1.2** are a matching pair.
 
 - [Release downloads](https://github.com/Self-Estim/Howl-at-the-Moon/releases).
 - [Illustrated installation guide](docs/watch-installation.md).
-- [Changes and known limitations](docs/release-notes-moon.2.md).
-- [Testing checklist](docs/testing-moon.2.md).
+- [Changes and known limitations](docs/release-notes-moon.3.md).
+- [Testing checklist](docs/testing-moon.3.md).
 
 The phone APK installs normally on Android. The optional watch APK can be installed with the
 included Windows helper or Wear Installer 2 from the phone. Android Studio is not needed.
@@ -30,7 +30,7 @@ The private Waveform watch app can remain installed as **Controller**.
 ## Fork features
 
 - Optional five-page watch controller: Power, Player, Generator, Activity, Sleep/Wake.
-- Independent phone/watch privacy controls and neutral file/activity labels when hidden.
+- One shared phone/watch privacy mode, with shortcuts near file/activity names and neutral labels when hidden.
 - Phone-owned Sleep/Wake timers, acknowledged risk notice, Sleep fade and ten-second Wake ramp.
 - Separate Wake file/activity selection, frozen when armed without changing ordinary selection.
 - Linked A/B power controls and linked Auto increase timing, with separate saved link choices.

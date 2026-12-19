@@ -61,7 +61,7 @@ fun SleepTimerButton(modifier: Modifier = Modifier) {
         var minutes by remember { mutableIntStateOf(status.selectedMinutes) }
         var tappedPreset by remember { mutableStateOf<Int?>(null) }
         LaunchedEffect(Unit) { while (true) { status = SleepTimer.status(); delay(1000) } }
-        AlertDialog(onDismissRequest = close, title = { Text("Sleep / Wake") },
+        AlertDialog(onDismissRequest = close, title = { TimerDialogTitle(close) },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 header()
                 Text("Fades output over the final 10 seconds, then stops. Time includes pause and mute; power settings stay unchanged. Changing or cancelling a fading timer stops playback first.")
@@ -88,35 +88,7 @@ fun SleepTimerButton(modifier: Modifier = Modifier) {
 
 @Composable
 fun WatchDisplayButton() {
-    var show by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf(WatchDisplay.status()) }
-    LaunchedEffect(Unit) { while (true) { status = WatchDisplay.status(); delay(500) } }
-    val label = when (status.mode) {
-        DisplayMode.DISCREET, DisplayMode.TEMPORARY -> "Discreet"
-        DisplayMode.ALWAYS -> "Always Show 🔒"
-    }
-    Text("Watch activity display", style = MaterialTheme.typography.titleSmall)
-    Button(onClick = { show = true }) {
-        Text(label, color = if (status.mode == DisplayMode.DISCREET) MaterialTheme.colorScheme.onPrimary else Color(0xFFFF8A80),
-            textDecoration = if (status.mode == DisplayMode.TEMPORARY) TextDecoration.LineThrough else TextDecoration.None)
-    }
-    Text("Controls app, activity and file names on the watch. Temporary display ends when you leave the watch page.",
-        style = MaterialTheme.typography.bodySmall)
-    if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text("Watch activity display") },
-        text = { Column {
-            DisplayMode.entries.forEach { mode ->
-                TextButton(enabled = mode != DisplayMode.TEMPORARY || status.temporaryAvailable,
-                    onClick = { WatchDisplay.set(mode); status = WatchDisplay.status(); show = false }) {
-                    Text(when (mode) {
-                        DisplayMode.DISCREET -> "Discreet"
-                        DisplayMode.TEMPORARY -> "Discreet — show temporarily"
-                        DisplayMode.ALWAYS -> "Always Show 🔒"
-                    }, color = if (mode == DisplayMode.DISCREET) MaterialTheme.colorScheme.onSurface else Color(0xFFFF8A80),
-                        textDecoration = if (mode == DisplayMode.TEMPORARY) TextDecoration.LineThrough else TextDecoration.None)
-                }
-            }
-            if (!status.temporaryAvailable) Text("Open Control on the connected watch to show names temporarily.")
-        } }, confirmButton = { TextButton(onClick = { show = false }) { Text("Done") } })
+    Text("Watch and phone use the same display privacy choice.", style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -128,7 +100,7 @@ fun RecentFilesButton() {
         val revision by RecentFiles.changes.collectAsStateWithLifecycle()
         val entries = remember(revision) { RecentFiles.entries() }
         var message by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { show = false }, title = { Text("Recent files") },
+        AlertDialog(onDismissRequest = { show = false }, title = { Row(verticalAlignment = Alignment.CenterVertically) { Text("Recent files", Modifier.weight(1f)); PhonePrivacyButton() } },
             text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Text(message)
                 if (entries.isEmpty()) Text("Open a file on the phone to add it here and on the watch.")

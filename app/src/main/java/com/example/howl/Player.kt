@@ -624,6 +624,7 @@ fun PlayerPanel(
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 RecentFilesButton()
+                PhonePrivacyButton()
                 ModeSpeedControl("file")
             }
             val prepared by viewModel.prepared.collectAsStateWithLifecycle()

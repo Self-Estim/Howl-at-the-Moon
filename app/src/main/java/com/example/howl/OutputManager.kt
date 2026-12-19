@@ -191,7 +191,10 @@ fun OutputsPanel(
                     text = "Outputs",
                     style = MaterialTheme.typography.titleLarge,
                 )
-                IconButton(onClick = { showAddOutputDialog = true }) {
+                if (outputs.isEmpty()) TextButton(onClick = { showAddOutputDialog = true }) {
+                    Text("Add device")
+                    Icon(painterResource(R.drawable.plus), contentDescription = "Add output")
+                } else IconButton(onClick = { showAddOutputDialog = true }) {
                     Icon(painterResource(R.drawable.plus), contentDescription = "Add output")
                 }
             }
@@ -205,17 +208,7 @@ fun OutputsPanel(
                 )
             }
 
-            if (outputs.isEmpty()) {
-                Text(
-                    text = "Add your device to get started.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                )
-            }
+
         }
     }
 

@@ -74,6 +74,14 @@ class NextBuildWatchUiTest {
         compose.runOnIdle { update(initial.copy(timerAcknowledgment = initial.timerAcknowledgment!!.copy(accepted = true))) }
         compose.onNodeWithText("Start timer").performScrollTo().assertIsEnabled()
     }
+    @Test fun revisedLongWarningCanScrollToAcceptanceWithoutArming() {
+        val acknowledgment = initial.timerAcknowledgment!!.copy(version = "sleep-wake-injury-2",
+            warning = "Warning: During sleep, electrodes and wires can migrate, become disconnected, entangle or strangulate body parts, creating unexpected results and risks of injury to areas which may have become desensitized/numb, making a user unable to feel the injury as it becomes more serious through the night. Conductive gels can also dry, creating unexpected results and risks of injury. Use Sleep or Wake features at your own risk.", accepted = false)
+        render(initial.copy(timerAcknowledgment = acknowledgment), SavedNavigation(page = 2))
+        compose.onNodeWithContentDescription("Accept Sleep/Wake risks").performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(Command.TIMER_ACKNOWLEDGMENT), commands)
+        compose.onNodeWithText("Start timer").performScrollTo().assertIsNotEnabled()
+    }
     @Test fun outputBatteryLabelsDistinguishUnknownAndMultipleOutputs() {
         render()
         compose.onNodeWithContentDescription("Output device battery 80 percent").performScrollTo().assertExists()

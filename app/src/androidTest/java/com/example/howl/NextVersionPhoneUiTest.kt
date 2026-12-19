@@ -35,12 +35,12 @@ class NextVersionPhoneUiTest {
             compose.onNodeWithText("Cancel Wake").performClick()
         }
     }
-    @Test fun fixedPhonePrivacyIconCyclesIndependentlyOfWatchPolicy() {
+    @Test fun privacyShortcutCyclesSharedPhoneAndWatchPolicy() {
         val watchBefore=Prefs.watchControl.value
         compose.setContent { AppTheme { PhonePrivacyToolbar() } }
         compose.onNodeWithContentDescription("Phone names hidden. Show names temporarily").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Phone names temporarily shown. Always show names").performClick()
         compose.onNodeWithContentDescription("Phone names always shown. Hide names").performClick()
-        compose.runOnIdle { assertFalse(PhonePrivacy.namesVisible()); assertEquals(watchBefore,Prefs.watchControl.value) }
+        compose.runOnIdle { assertFalse(PhonePrivacy.namesVisible()); assertEquals(dev.control.contract.DisplayMode.DISCREET, WatchDisplay.status().mode); assertEquals(watchBefore,Prefs.watchControl.value) }
     }
 }

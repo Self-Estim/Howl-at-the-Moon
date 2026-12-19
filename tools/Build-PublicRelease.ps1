@@ -59,8 +59,8 @@ try {
     & (Join-Path $PSScriptRoot 'Build-ControllerPackage.ps1') -PhoneApk $signed.phone -WatchApk $signed.watch -OutputDirectory $OutputDirectory -AaptPath $aapt -ApkSignerPath $signer -PhoneFileName "Howl-at-the-Moon-phone-$($versions.phone).apk" -WatchFileName "Howl-at-the-Moon-watch-$($versions.watch).apk"
     if ($LASTEXITCODE -ne 0) { throw 'Package verification failed.' }
     Copy-Item -LiteralPath (Join-Path $project 'license.md') -Destination (Join-Path $OutputDirectory 'LICENSE.txt')
-    Copy-Item -LiteralPath (Join-Path $project 'docs/release-notes-moon.2.md') -Destination (Join-Path $OutputDirectory 'Release-notes.md')
-    Copy-Item -LiteralPath (Join-Path $project 'docs/testing-moon.2.md') -Destination (Join-Path $OutputDirectory 'Testing-checklist.md')
+    Copy-Item -LiteralPath (Join-Path $project 'docs/release-notes-moon.3.md') -Destination (Join-Path $OutputDirectory 'Release-notes.md')
+    Copy-Item -LiteralPath (Join-Path $project 'docs/testing-moon.3.md') -Destination (Join-Path $OutputDirectory 'Testing-checklist.md')
     Write-Output 'Prepared signed, non-debuggable Moon APKs and the verified installation package.'
 } finally {
     $resolved = [IO.Path]::GetFullPath($stage)

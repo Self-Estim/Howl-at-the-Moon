@@ -240,6 +240,7 @@ fun MainOptionsPanel(
 
     val minSeparation = 0.05
     val muted = mainOptionsState.globalMute
+    val referenceColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
     val powerLinked by Prefs.powerChannelsLinked.collectAsStateWithLifecycle()
     val autoIncreasePower = mainOptionsState.autoIncreasePower
     val swapChannels = mainOptionsState.swapChannels
@@ -251,7 +252,9 @@ fun MainOptionsPanel(
             // Removed horizontal padding here to allow the top row to overhang
             .fillMaxWidth()
     ) {
-        Layout(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), content = {
+        Layout(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).drawBehind {
+            drawLine(referenceColor, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx())
+        }, content = {
             PowerLevelPanel(0, "A", mainOptionsState.channelAPower, viewModel)
             PowerLevelPanel(1, "B", mainOptionsState.channelBPower, viewModel)
             PowerLinkButton(powerLinked, { PowerLinks.manual(!powerLinked) }, "power channels")
@@ -409,20 +412,11 @@ fun PowerLevelPanel(
         alpha = leadingEdgeAlpha
     )
 
-    val topIndicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
             .drawBehind {
-                // Fixed faint line at the top to give users a reference point for 100%
-                drawLine(
-                    color = topIndicatorColor,
-                    start = Offset(0f, 0.5.dp.toPx()),
-                    end   = Offset(size.width, 0.5.dp.toPx()),
-                    strokeWidth = 1.dp.toPx()
-                )
-
                 val powerLevel = animatedAmplitude.coerceIn(0f, 1f)
                 if (powerLevel > 0f) {
                     val barHeight = size.height * powerLevel

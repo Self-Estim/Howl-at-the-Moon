@@ -1,18 +1,13 @@
 package com.example.howl
+import dev.control.contract.DisplayMode
+import dev.control.contract.DisplayPolicy
 import org.junit.Assert.*
 import org.junit.Test
 class PhonePrivacyTest {
-    @Test fun discreetIsHiddenUntilRevealAndBackgroundClearsReveal() {
-        val policy = PhoneNamePolicy()
-        assertFalse(policy.visible(PhonePrivacyMode.DISCREET))
-        policy.reveal(); assertTrue(policy.visible(PhonePrivacyMode.DISCREET))
-        policy.hide(); assertFalse(policy.visible(PhonePrivacyMode.DISCREET))
-        assertFalse(PhoneNamePolicy().visible(PhonePrivacyMode.DISCREET))
-    }
-    @Test fun permanentVisibilitySurvivesBackgroundAndTemporaryDoesNotChangeSavedMode() {
-        val policy = PhoneNamePolicy()
-        policy.reveal(); policy.hide()
-        assertTrue(policy.visible(PhonePrivacyMode.ALWAYS))
-        assertFalse(policy.visible(PhonePrivacyMode.DISCREET))
+    @Test fun migrationKeepsNamesHiddenUnlessBothPriorSettingsShowNames() {
+        assertEquals(DisplayMode.DISCREET, DisplayPolicy.migrate(false, false))
+        assertEquals(DisplayMode.DISCREET, DisplayPolicy.migrate(true, false))
+        assertEquals(DisplayMode.DISCREET, DisplayPolicy.migrate(false, true))
+        assertEquals(DisplayMode.ALWAYS, DisplayPolicy.migrate(true, true))
     }
 }
