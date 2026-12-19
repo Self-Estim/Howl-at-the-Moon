@@ -1,6 +1,6 @@
 # Howl at the Moon 2.2.2-moon.2 / Control 0.1.1
 
-Corrective testing candidate based on Howl 2.2.2, with original Howl credit and independent fork support retained.
+Corrective testing release based on Howl 2.2.2, with original Howl credit and independent fork support retained.
 
 - Remove the experimental Smooth Activity selector and conditioning. Old saved Smooth preferences are ignored;
   original Howl Activity behavior is retained. Cowboy is not present.
@@ -18,7 +18,7 @@ Corrective testing candidate based on Howl 2.2.2, with original Howl credit and 
 Both apps retain com.selfestim.howlatthemoon and the existing Moon signing key, with versionCode 2.
 Update in place; no uninstall/data clearing is required. Howl and Waveform remain separate.
 
-This is still a testing release. Real phone/watch discovery must be confirmed with this matching pair,
-separately from emulator UI tests and individual APK startup. Physical output and overnight acceptance
+This is still a testing release. The updated matching pair connected successfully on a physical phone and Wear OS watch,
+showing Ready / Phone connection: Connected. Physical output and overnight acceptance
 remain open, including Coyote 3 buffered ramp/unmute/fade/stop behavior. Refer to the original release
 notes for other features and limitations; do not infer hardware acceptance from a successful connection.
