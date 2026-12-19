@@ -35,6 +35,18 @@ class PublicReleasePhoneUiTest {
         PowerLinks.manual(true); PowerLinks.automatic(true)
         context.getSharedPreferences("wake_timer",Context.MODE_PRIVATE).edit().clear().commit()
     } }
+    @Test fun removedExperimentsAreNotOfferedEvenWithALegacySmoothChoice() {
+        compose.runOnIdle {
+            Prefs.restoreWakeSnapshot(mapOf("activity_waveform_mode" to "ENHANCED"))
+            ActivityHost.setCurrentActivity(ActivityType.SIMPLEX)
+            assertTrue(ActivityType.entries.none { it.name.contains("cowboy",true) || it.displayName.contains("cowboy",true) })
+        }
+        val model=ActivityHostViewModel()
+        compose.setContent { AppTheme { ActivityHostPanel(model) } }
+        compose.onNodeWithText("Waveform method").assertDoesNotExist()
+        compose.onNodeWithText("Smooth").assertDoesNotExist()
+        compose.onNodeWithText("Cowboy").assertDoesNotExist()
+    }
     @Test fun wakeActivityPickerDoesNotChangeOrdinarySelectionAndArmingFreezesItsChoice() {
         compose.runOnIdle { ActivityHost.setCurrentActivity(ActivityType.LICKS) }
         compose.setContent { AppTheme { WakeTimerDialog({}) } }
@@ -57,11 +69,32 @@ class PublicReleasePhoneUiTest {
         val link=compose.onNodeWithContentDescription("Unlink power channels").assertIsDisplayed()
         val swap=compose.onNodeWithContentDescription("Swap channels").fetchSemanticsNode().boundsInRoot
         assertTrue(link.fetchSemanticsNode().boundsInRoot.top<swap.top)
+        for (channel in listOf("A", "B")) assertEquals(
+            compose.onNodeWithTag("power-value-$channel").fetchSemanticsNode().boundsInRoot.center.y,
+            link.fetchSemanticsNode().boundsInRoot.center.y, 1f)
         assertEquals(swap.center.x,link.fetchSemanticsNode().boundsInRoot.center.x,1f)
         link.performClick()
         compose.runOnIdle { assertEquals(20 to 30,MainOptions.getPowerLevels()); model.incrementChannelPower(0); assertEquals(21 to 30,MainOptions.getPowerLevels()) }
         compose.onNodeWithContentDescription("Link power channels").performClick()
         compose.runOnIdle { model.incrementChannelPower(1); assertEquals(22 to 31,MainOptions.getPowerLevels()); assertFalse(Player.playerState.value.isPlaying) }
+    }
+    @Test fun powerLinkStaysCenteredWithMixedDigitsAndLargerText() {
+        val model=MainOptionsViewModel()
+        compose.runOnIdle {
+            Prefs.powerLimitA.value=200; Prefs.powerLimitB.value=200
+            MainOptions.setChannelPower(0,7); MainOptions.setChannelPower(1,120)
+        }
+        compose.setContent {
+            val density=androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density,1.3f)) {
+                AppTheme { MainOptionsPanel(model) }
+            }
+        }
+        val link=compose.onNodeWithContentDescription("Unlink power channels").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        for(channel in listOf("A","B")) assertEquals(
+            compose.onNodeWithTag("power-value-$channel").fetchSemanticsNode().boundsInRoot.center.y,link.center.y,1f)
+        assertTrue(link.height/compose.density.density>=48f)
     }
     @Test fun automaticLinkSharesCadenceAndRemainsSeparateFromManualLinkAndActivation() {
         compose.runOnIdle {

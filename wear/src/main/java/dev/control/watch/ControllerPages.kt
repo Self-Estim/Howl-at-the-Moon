@@ -52,11 +52,12 @@ typealias WakeAction = (Boolean, Int, Int, String, Int?, Int?) -> Unit
     progressModeChanged: () -> Unit = {}, seekPosition: (String, Int) -> Unit = { _, _ -> },
     wake: WakeAction = { _, _, _, _, _, _ -> },
     modeSpeed: (String, Int) -> Unit = { _, _ -> },
-    navigationChanged: (SavedNavigation) -> Unit = {}, footerPlayback: () -> Unit = playback) {
+    navigationChanged: (SavedNavigation) -> Unit = {}, footerPlayback: () -> Unit = playback,
+    retryConnection: () -> Unit = {}) {
     if (!state.contentReady) {
         val startupDismiss = rememberSwipeToDismissBoxState()
         BasicSwipeToDismissBox(onDismissed = exit, state = startupDismiss) { background ->
-            if (!background) WatchStartingFrame(state.message)
+            if (!background) WatchStartingFrame(state.message, retryConnection)
         }
         return
     }

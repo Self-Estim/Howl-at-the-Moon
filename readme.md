@@ -12,12 +12,12 @@ is at your own risk. Preserve the original device instructions and read the in-a
 
 ## Initial testing release
 
-Phone **2.2.2-moon.1** and Wear OS **Control 0.1.0** are a matching pair.
+Phone **2.2.2-moon.2** and Wear OS **Control 0.1.1** are a matching pair.
 
 - [Release downloads](https://github.com/Self-Estim/Howl-at-the-Moon/releases).
 - [Illustrated installation guide](docs/watch-installation.md).
-- [Changes and known limitations](docs/release-notes-moon.1.md).
-- [Testing checklist](docs/testing-moon.1.md).
+- [Changes and known limitations](docs/release-notes-moon.2.md).
+- [Testing checklist](docs/testing-moon.2.md).
 
 The phone APK installs normally on Android. The optional watch APK can be installed with the
 included Windows helper or Wear Installer 2 from the phone. Android Studio is not needed.
@@ -44,8 +44,8 @@ This release does not claim physical validation on every supported device or wat
 ## Privacy and connections
 
 The optional watch feature uses Wear OS Data Layer and compatible Google Play services. It can
-use Google's relay when needed; it is not strictly local. Watch control is off until enabled
-on the phone. Discreet display controls hide labels in the app, not file contents, document
+use Google's relay when needed; it is not strictly local. Watch control defaults on for new installations; an existing saved off choice is retained.
+The phone switch can disable it at any time. Discreet display controls hide labels in the app, not file contents, document
 pickers, debug logs, screenshots or the Android task preview.
 
 The optional HTTP/WebSocket remote API retains Howl-compatible ports 4695/4696. If several

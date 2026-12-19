@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -85,15 +84,6 @@ object ActivityHost : PulseSource {
     private val _currentActivity = MutableStateFlow(switchActivity(randomActivityType()))
     val currentActivity: StateFlow<ActivityState> = _currentActivity.asStateFlow()
 
-    private val waveform = ActivityWaveformConditioner()
-    private val resetWaveform = AtomicBoolean(true)
-    private var lastActivity: Activity? = null
-    private var lastWaveformMode: ActivityWaveformMode? = null
-
-    override fun onPlaybackStart() {
-        resetWaveform.set(true)
-    }
-
     override fun getPulse(time: Double, deltaTime: Double): Pulse = getPulse(time, deltaTime, deltaTime)
     override fun getPulse(time: Double, deltaTime: Double, realDeltaTime: Double): Pulse {
         val changeProbability = Prefs.activityChangeProbability.value
@@ -102,17 +92,9 @@ object ActivityHost : PulseSource {
             randomActivity()
         }
 
-        val activity = _currentActivity.value
-        val mode = Prefs.activityWaveformMode.value
-        val sessionChanged = resetWaveform.getAndSet(false)
-        if (sessionChanged || lastActivity !== activity.instance || lastWaveformMode != mode) {
-            waveform.reset()
-            lastActivity = activity.instance
-            lastWaveformMode = mode
-        }
-        activity.instance.runSimulation(deltaTime)
-        val pulse = activity.instance.getPulse()
-        return waveform.process(pulse, realDeltaTime, mode, activity.type.isCalibration)
+        val activity = _currentActivity.value.instance
+        activity.runSimulation(deltaTime)
+        return activity.getPulse()
     }
 
     private fun switchActivity(type: ActivityType): ActivityState {
@@ -180,7 +162,6 @@ fun ActivityHostPanel(
     val currentType = currentState.type
     val currentInstance = currentState.instance
     val activityChangeProbability by Prefs.activityChangeProbability.collectAsStateWithLifecycle()
-    val waveformMode by Prefs.activityWaveformMode.collectAsStateWithLifecycle()
     val savedExclusions by Prefs.activityExcludedFromRandom.collectAsStateWithLifecycle()
     val excludedActivities = savedExclusions
     val playerState by Player.playerState.collectAsStateWithLifecycle()
@@ -263,38 +244,6 @@ fun ActivityHostPanel(
                 }
 
                 ModeSpeedControl("activity")
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Waveform method", style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f))
-                    OptionPicker(
-                        currentValue = waveformMode,
-                        onValueChange = {
-                            // Change methods while stopped, discarding any partially built batch.
-                            // The user can compare methods by pressing Play again.
-                            if (isPlaying) viewModel.stop()
-                            Prefs.activityWaveformMode.value = it
-                            Prefs.activityWaveformMode.save()
-                        },
-                        options = ActivityWaveformMode.entries,
-                        getText = { it.displayName }
-                    )
-                }
-                Text(
-                    text = if (isCalibration) {
-                        "Calibration always uses Classic."
-                    } else if (waveformMode == ActivityWaveformMode.ENHANCED) {
-                        "Experimental smoothing of Activity amplitude rises and frequency changes. " +
-                            "Reductions and silence are immediate. Affects Activity output and recordings."
-                    } else {
-                        "Original Howl Activity waveforms."
-                    },
-                    style = MaterialTheme.typography.bodySmall
-                )
-
                 SliderWithLabel(
                     label = "Random activity change probability",
                     value = activityChangeProbability,

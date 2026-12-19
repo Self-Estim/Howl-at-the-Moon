@@ -63,6 +63,8 @@ class ControlViewModel(application: Application) : AndroidViewModel(application)
         client.action(Command.MODE_SPEED, target = mode, percent = percent)?.let { send(it, generation) }
     }
 
+    fun retryConnection() { stop(); start() }
+
     fun start() {
         if (job != null) return
         hostReady = false
@@ -89,8 +91,11 @@ class ControlViewModel(application: Application) : AndroidViewModel(application)
                     progressMode = setup.third.second
                 }
                 publish()
-                messages.addListener(this@ControlViewModel).awaitResult()
-                capabilities.addListener(this@ControlViewModel, ControlProtocol.CAPABILITY).awaitResult()
+                check(withTimeoutOrNull(5_000) {
+                    messages.addListener(this@ControlViewModel).awaitResult()
+                    capabilities.addListener(this@ControlViewModel, ControlProtocol.CAPABILITY).awaitResult()
+                    true
+                } == true) { "Wear listener setup timed out" }
                 launch {
                     while (isActive) {
                         client.tick()
@@ -224,10 +229,12 @@ class ControlViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun discover(activeGeneration: Int) {
-        val nodes = capabilities.getCapability(ControlProtocol.CAPABILITY, CapabilityClient.FILTER_REACHABLE).awaitResult().nodes
+        val nodes = withTimeoutOrNull(5_000) {
+            capabilities.getCapability(ControlProtocol.CAPABILITY, CapabilityClient.FILTER_REACHABLE).awaitResult().nodes
+        } ?: throw IllegalStateException("Phone discovery timed out")
         if (generation != activeGeneration) return
         val node = nodes.sortedWith(compareByDescending<Node> { it.isNearby }.thenBy { it.id }).firstOrNull()
-        if (node?.id != peer) {
+        if (node?.id != peer || node == null) {
             hostReady = false
             resumeRequest = null; noticeJob?.cancel(); resumeNotice = null
             client.disconnect(if (node == null) "Phone unavailable" else "Connecting")
@@ -315,5 +322,5 @@ class ControlViewModel(application: Application) : AndroidViewModel(application)
 private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { if (continuation.isActive) continuation.resume(it) }
     addOnFailureListener { if (continuation.isActive) continuation.resumeWithException(it) }
-    addOnCanceledListener { continuation.cancel() }
+    addOnCanceledListener { if (continuation.isActive) continuation.resumeWithException(IllegalStateException("Wear request cancelled")) }
 }

@@ -56,7 +56,7 @@ class ControlActivity : ComponentActivity() {
             val state by model.ui.collectAsStateWithLifecycle()
             MaterialTheme { Box(Modifier.fillMaxSize()) { ControllerPages(state, model::adjust, model::linked, model::mute,
                 model::playback, { model.stopPlayback() }, model::page, model::catalog, model::action,
-                model::option, { finish() }, model::progressMode, model::seekPosition, model::wake, model::modeSpeed, model::navigationChanged, model::footerPlayback)
+                model::option, { finish() }, model::progressMode, model::seekPosition, model::wake, model::modeSpeed, model::navigationChanged, model::footerPlayback, retryConnection = model::retryConnection)
                 state.resumeNotice?.let { Text(it, color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .85f)).padding(8.dp)) }
             } }

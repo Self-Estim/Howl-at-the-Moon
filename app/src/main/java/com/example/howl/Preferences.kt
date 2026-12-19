@@ -229,7 +229,7 @@ object Prefs {
     }
 
     // Player settings
-    val watchControl = register("watch_control", false, BooleanAdapter)
+    val watchControl = register("watch_control", true, BooleanAdapter)
     val watchShowNames = register("watch_show_names", false, BooleanAdapter)
     val watchShowFileNames = register("watch_show_file_names", false, BooleanAdapter)
 
@@ -274,8 +274,6 @@ object Prefs {
     val generatorWaveChangeProbability = register("generator_wave_change_prob", 0.2f, FloatAdapter)
 
     // Activity related (global)
-    val activityWaveformMode = register("activity_waveform_mode", ActivityWaveformMode.CLASSIC,
-        EnumAdapter(ActivityWaveformMode.entries.toTypedArray()))
     val activityChangeProbability = register("activity_change_prob", 0.0f, FloatAdapter)
     val activityExcludedFromRandom = register("activity_excluded_from_random", listOf(ActivityType.CALIBRATE_POWER, ActivityType.CALIBRATE_FREQ,
         ActivityType.CALIBRATE_POSITION), EnumListAdapter(ActivityType.entries.toTypedArray()))

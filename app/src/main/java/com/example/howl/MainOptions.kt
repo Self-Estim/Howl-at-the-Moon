@@ -1,5 +1,10 @@
 package com.example.howl
 import android.util.Log
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -246,41 +251,27 @@ fun MainOptionsPanel(
             // Removed horizontal padding here to allow the top row to overhang
             .fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // 8.dp outer padding + 8.dp inner panel padding = 16.dp total alignment
-                .padding(horizontal = 8.dp)
-                .height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Left side: Channel A controls
-            PowerLevelPanel(
-                channelIndex = 0,
-                channelLabel = "A",
-                power = mainOptionsState.channelAPower,
-                viewModel = viewModel,
-                modifier = Modifier.weight(1f),
-            )
-
-            Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween) {
-                PowerLinkButton(powerLinked, { PowerLinks.manual(!powerLinked) }, "power channels")
-                Box(Modifier.padding(bottom = 18.dp)) {
-                    IconButton(onClick = { viewModel.setSwapChannels(!swapChannels) }, modifier = Modifier.size(48.dp)) {
-                        Icon(painterResource(R.drawable.swap), contentDescription = "Swap channels",
-                            tint = if (swapChannels) activeButtonColour else MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+        Layout(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), content = {
+            PowerLevelPanel(0, "A", mainOptionsState.channelAPower, viewModel)
+            PowerLevelPanel(1, "B", mainOptionsState.channelBPower, viewModel)
+            PowerLinkButton(powerLinked, { PowerLinks.manual(!powerLinked) }, "power channels")
+            IconButton(onClick = { viewModel.setSwapChannels(!swapChannels) }, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.swap), contentDescription = "Swap channels",
+                    tint = if (swapChannels) activeButtonColour else MaterialTheme.colorScheme.onSurface)
             }
-            // Right side: Channel B controls
-            PowerLevelPanel(
-                channelIndex = 1,
-                channelLabel = "B",
-                power = mainOptionsState.channelBPower,
-                viewModel = viewModel,
-                modifier = Modifier.weight(1f),
-            )
+        }) { items, constraints ->
+            val button = 48.dp.roundToPx()
+            val sideWidth = ((constraints.maxWidth - button) / 2).coerceAtLeast(0)
+            val sides = items.take(2).map { it.measure(Constraints.fixedWidth(sideWidth)) }
+            val icons = items.drop(2).map { it.measure(Constraints.fixed(button, button)) }
+            val center = sides.maxOf { it[PowerNumeralCenter] }
+            val height = sides.maxOf { center - it[PowerNumeralCenter] + it.height }
+            layout(constraints.maxWidth, height) {
+                sides[0].placeRelative(0, center - sides[0][PowerNumeralCenter])
+                sides[1].placeRelative(sideWidth + button, center - sides[1][PowerNumeralCenter])
+                icons[0].placeRelative(sideWidth, center - button / 2)
+                icons[1].placeRelative(sideWidth, height - 8.dp.roundToPx() - 34.dp.roundToPx() - button / 2)
+            }
         }
 
         // Wrap the remaining controls in a Column to restore standard 16.dp padding
@@ -346,6 +337,8 @@ fun MainOptionsPanel(
         }
     }
 }
+
+private val PowerNumeralCenter = HorizontalAlignmentLine { first, second -> minOf(first, second) }
 
 @Composable
 fun PowerLevelPanel(
@@ -464,7 +457,10 @@ fun PowerLevelPanel(
         Text(
             text = "$power",
             style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier.align(Alignment.CenterHorizontally).testTag("power-value-$channelLabel").layout { measurable, constraints ->
+                val value = measurable.measure(constraints)
+                layout(value.width, value.height, mapOf(PowerNumeralCenter to value.height / 2)) { value.placeRelative(0, 0) }
+            }
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
