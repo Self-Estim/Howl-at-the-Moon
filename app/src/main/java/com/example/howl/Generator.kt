@@ -58,11 +58,12 @@ class GeneratorChannel(
             maxFreq = maxFreq.value,
             minAmp = minAmp.value,
             maxAmp = maxAmp.value,
-            speed = waveManager.currentSpeed
+            speed = waveManager.currentSpeed,
+            effectiveSpeed = RatePolicy.effective(waveManager.currentSpeed, Prefs.generatorPlaybackSpeed.value)
         )
     }
     fun update(timeDelta: Double) {
-        waveManager.update(timeDelta)
+        waveManager.update(timeDelta, RatePolicy.valid(Prefs.generatorPlaybackSpeed.value).toDouble())
         minFreq.update(timeDelta)
         maxFreq.update(timeDelta)
         minAmp.update(timeDelta)
@@ -200,6 +201,7 @@ data class GeneratorChannelInfo(
     val minAmp: Double = 0.0,
     val maxAmp: Double = 1.0,
     val speed: Double = 1.0,
+    val effectiveSpeed: Double = speed,
 )
 
 data class GeneratorState(
@@ -266,15 +268,16 @@ object Generator : PulseSource {
         return if(channelNumber==0) channelA else channelB
     }
 
-    override fun getPulse(time: Double, deltaTime: Double): Pulse {
+    override fun getPulse(time: Double, deltaTime: Double): Pulse = getPulse(time, deltaTime, deltaTime)
+    override fun getPulse(time: Double, deltaTime: Double, realDeltaTime: Double): Pulse {
         val autoChange = Prefs.generatorAutoChange.value
         if (autoChange) {
-            channelA.makeRandomChanges(deltaTime)
-            channelB.makeRandomChanges(deltaTime)
+            channelA.makeRandomChanges(realDeltaTime)
+            channelB.makeRandomChanges(realDeltaTime)
         }
-        updateInfo()
         channelA.update(deltaTime)
         channelB.update(deltaTime)
+        updateInfo()
 
         val (ampA, freqA) = channelA.getAmpAndFreq()
         val (ampB, freqB) = channelB.getAmpAndFreq()
@@ -396,6 +399,7 @@ fun GeneratorPanel(
                 Text(text = "Random", modifier = Modifier.padding(start = 8.dp))
             }
         }
+        ModeSpeedControl("generator")
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -605,8 +609,12 @@ fun GeneratorParametersInfo(
                 value = generatorChannelInfo.ampWaveName
             )
             GeneratorParametersInfoRow(
-                category = "Speed",
+                category = "Base speed",
                 value = String.format(Locale.US, "%.2f", generatorChannelInfo.speed)
+            )
+            GeneratorParametersInfoRow(
+                category = "Effective",
+                value = String.format(Locale.US, "%.2f", generatorChannelInfo.effectiveSpeed)
             )
             val ampLow = String.format(Locale.US, "%.1f", generatorChannelInfo.minAmp * 100.0)
             val ampHigh = String.format(Locale.US, "%.1f", generatorChannelInfo.maxAmp * 100.0)

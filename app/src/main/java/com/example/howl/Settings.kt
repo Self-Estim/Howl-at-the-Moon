@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +85,7 @@ fun PowerSettingsPanel(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier
 ) {
+    val gentleStart by Prefs.powerGentleStart.collectAsStateWithLifecycle()
     val powerLimitA by Prefs.powerLimitA.collectAsStateWithLifecycle()
     val powerLimitB by Prefs.powerLimitB.collectAsStateWithLifecycle()
     val powerStepA by Prefs.powerStepA.collectAsStateWithLifecycle()
@@ -92,6 +94,18 @@ fun PowerSettingsPanel(
     val powerAutoIncrementDelayB by Prefs.powerAutoIncrementDelayB.collectAsStateWithLifecycle()
 
     Column(modifier = modifier) {
+        SwitchWithLabel(
+            label = "Gentle start",
+            checked = gentleStart,
+            onCheckedChange = {
+                Prefs.powerGentleStart.value = it
+                Prefs.powerGentleStart.save()
+            }
+        )
+        Text("Fade in when starting, resuming, or unmuting playback. Takes 1 second up to power 30, " +
+             "or 2 seconds if either channel is higher. Changes apply to the next start or unmute; " +
+             "the sleep timer fade-out is independent.", style = MaterialTheme.typography.bodySmall,
+             modifier = Modifier.padding(bottom = 12.dp))
         SliderWithLabel(
             label = "Power limit A",
             value = powerLimitA.toFloat(),
@@ -142,22 +156,37 @@ fun PowerSettingsPanel(
         val autoIncrementRange: IntRange = 5..300
         SliderWithLabel(
             label = "Power auto increase delay A (seconds)",
-            value = powerAutoIncrementDelayA.toFloat(),
-            onValueChange = { Prefs.powerAutoIncrementDelayA.value = it.roundToInt() },
+            value = powerAutoIncrementDelayA.coerceAtMost(300).toFloat(),
+            onValueChange = { setAutoIncreaseInterval(0, it.roundToInt()) },
             onValueChangeFinished = { Prefs.powerAutoIncrementDelayA.save() },
             valueRange = autoIncrementRange.toClosedFloatingPointRange(),
             steps = ((autoIncrementRange.last - autoIncrementRange.first) * 0.2 - 1).roundToInt(),
             valueDisplay = { it.roundToInt().toString() }
         )
+        Text("Selected A: ${powerAutoIncrementDelayA} seconds")
+        longerAutoIncreaseMinutes.chunked(4).forEach { row -> Row { row.forEach { minutes ->
+            TextButton(onClick = { setAutoIncreaseInterval(0, minutes * 60) }) { Text("$minutes min") }
+        } } }
+
+        val autoLinked by Prefs.powerAutoIncreaseLinked.collectAsStateWithLifecycle()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PowerLinkButton(autoLinked, { PowerLinks.automatic(!autoLinked) }, "Auto increase")
+            Text(if (autoLinked) "Auto increase linked" else "Auto increase independent")
+        }
         SliderWithLabel(
             label = "Power auto increase delay B (seconds)",
-            value = powerAutoIncrementDelayB.toFloat(),
-            onValueChange = { Prefs.powerAutoIncrementDelayB.value = it.roundToInt() },
+            value = powerAutoIncrementDelayB.coerceAtMost(300).toFloat(),
+            onValueChange = { setAutoIncreaseInterval(1, it.roundToInt()) },
             onValueChangeFinished = { Prefs.powerAutoIncrementDelayB.save() },
             valueRange = autoIncrementRange.toClosedFloatingPointRange(),
             steps = ((autoIncrementRange.last - autoIncrementRange.first) * 0.2 - 1).roundToInt(),
             valueDisplay = { it.roundToInt().toString() }
         )
+        Text("Selected B: ${powerAutoIncrementDelayB} seconds")
+        longerAutoIncreaseMinutes.chunked(4).forEach { row -> Row { row.forEach { minutes ->
+            TextButton(onClick = { setAutoIncreaseInterval(1, minutes * 60) }) { Text("$minutes min") }
+        } } }
+
     }
 }
 
@@ -278,6 +307,7 @@ fun RemoteAccessSettingsPanel(
 ) {
     val remoteAccess by Prefs.remoteAccess.collectAsStateWithLifecycle()
     val remoteAPIKey by Prefs.remoteAPIKey.collectAsStateWithLifecycle()
+    val watchControl by Prefs.watchControl.collectAsStateWithLifecycle()
 
     val localNetworkPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
         arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
@@ -286,6 +316,29 @@ fun RemoteAccessSettingsPanel(
     }
 
     Column(modifier = modifier) {
+        SwitchWithLabel(
+            label = "Allow paired watch control",
+            checked = watchControl,
+            onCheckedChange = {
+                Prefs.watchControl.value = it
+                if (!it) WatchOutputs.cancelPending()
+                Prefs.watchControl.save()
+                WatchControl.engine.revoke()
+            }
+        )
+        if (watchControl) WatchDisplayButton()
+        Text("Watch control uses Wear OS services, including an encrypted Google relay when needed. " +
+             "Losing the watch connection leaves phone playback running. Network remote access below is separate.",
+             style = MaterialTheme.typography.bodySmall,
+             modifier = Modifier.padding(bottom = 12.dp))
+        Text("For Play while the phone app is closed or locked, allow unrestricted battery use in Android settings.",
+             style = MaterialTheme.typography.bodySmall)
+        Button(onClick = {
+            HowlApp.context.startActivity(android.content.Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + HowlApp.context.packageName)
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }) { Text("Phone battery settings") }
         SwitchWithLabel(
             label = "Allow remote access",
             checked = remoteAccess,
@@ -328,6 +381,8 @@ fun ChartsMetersSettingsPanel(
     val miscPulseChartStyle by Prefs.miscPulseChartStyle.collectAsStateWithLifecycle()
 
     Column(modifier = modifier) {
+        PhonePrivacyControl()
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -369,6 +424,7 @@ fun MiscSettingsPanel(
     modifier: Modifier = Modifier
 ) {
     val miscShowDebugLog by Prefs.miscShowDebugLog.collectAsStateWithLifecycle()
+    val projectLinks = androidx.compose.ui.platform.LocalUriHandler.current
     var showResetDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
@@ -378,13 +434,19 @@ fun MiscSettingsPanel(
             horizontalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Howl version $howlVersion",
+                text = "${androidx.compose.ui.res.stringResource(R.string.app_name)} version $howlVersion",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+
+        Text("Based on Howl by Amethyst-Sysadmin. Unofficial fork maintained by Self-Estim.",
+            style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { projectLinks.openUri("https://github.com/Self-Estim/Howl-at-the-Moon") }) {
+            Text("Project and support")
+        }
 
         SwitchWithLabel(
             label = "Show debug log tab",

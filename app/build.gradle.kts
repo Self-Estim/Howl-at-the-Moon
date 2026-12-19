@@ -14,11 +14,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.howl"
+        applicationId = "com.selfestim.howlatthemoon"
         minSdk = 26
         targetSdk = 37
-        versionCode = 222
-        versionName = "2.2.2"
+        versionCode = 1
+        versionName = "2.2.2-moon.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,6 +37,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":controller-core"))
+    implementation(libs.play.services.wearable)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

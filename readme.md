@@ -1,81 +1,67 @@
-# Howl
+# Howl at the Moon
 
-> [!CAUTION]
-> **IMPORTANT DISCLAIMER** Howl is a free hobbyist app that carries no warranty, and we accept no liability. Any use of the app and any use of electronic stimulation ("estim") devices is at your own risk.
+<img src="docs/images/moon-icon.png" alt="Howl at the Moon icon" width="128">
 
-## Description
+An independently maintained, unofficial fork of [Howl](https://github.com/Amethyst-Sysadmin/Howl)
+by **Amethyst-Sysadmin**. Based on Howl 2.2.2, with fork development and support by **Self-Estim**.
+The original maintainer does not maintain or provide support for this fork.
 
-Howl is an Android app that controls and generates patterns for estim devices, for erotic adult entertainment.
+Howl at the Moon is an Android app for playing and generating patterns for supported estim
+devices. It is hobbyist software, supplied without warranty; use of the software and devices
+is at your own risk. Preserve the original device instructions and read the in-app notices.
 
-Its features include:
-* Playback of funscript files, using an original positional algorithm.
-* Playback of HWL files, Howl's native format, often used for preconverted audio files.
-* Built-in "activities". These are patterns with random elements that Howl generates in real-time.
-* A wave generator with various different parameters and shapes.
-* Automatic synchronisation of funscript files with videos, using our "Howl Sync" add-on for Kodi.
-* Ability to record anything that Howl can play to an HWL file, enabling the easy creation of custom patterns.
+## Initial testing release
 
-## Installation
+Phone **2.2.2-moon.1** and Wear OS **Control 0.1.0** are a matching pair.
 
-A pre-built APK file for the latest version can be <a href="https://github.com/Amethyst-Sysadmin/Howl/releases/latest/download/howl.apk">found here</a>. You simply need to install the APK file on your Android device.
+- [Release downloads](https://github.com/Self-Estim/Howl-at-the-Moon/releases).
+- [Illustrated installation guide](docs/watch-installation.md).
+- [Changes and known limitations](docs/release-notes-moon.1.md).
+- [Testing checklist](docs/testing-moon.1.md).
 
-Additional downloads, including older versions and the Kodi add-on, may be found on the main <a href="https://github.com/Amethyst-Sysadmin/Howl/releases">Releases page</a>.
+The phone APK installs normally on Android. The optional watch APK can be installed with the
+included Windows helper or Wear Installer 2 from the phone. Android Studio is not needed.
 
-## Supported devices
+The app uses a separate identity, `com.selfestim.howlatthemoon`, so it can coexist with original
+Howl and private Waveform builds. Their settings and permissions are separate. The Moon watch
+app **Control** controls Moon only; it does not switch to whichever phone app is in front.
+The private Waveform watch app can remain installed as **Controller**.
 
-The output devices supported by Howl are:
-* DG Lab Coyote 3
-* DG Lab Coyote 2
-* [FOC Stim](https://github.com/Amethyst-Sysadmin/Howl/wiki/FOC-Stim-output) (v4)
-* Many devices that accept an audio input
+## Fork features
 
-## App screenshots
+- Optional five-page watch controller: Power, Player, Generator, Activity, Sleep/Wake.
+- Independent phone/watch privacy controls and neutral file/activity labels when hidden.
+- Phone-owned Sleep/Wake timers, acknowledged risk notice, Sleep fade and ten-second Wake ramp.
+- Separate Wake file/activity selection, frozen when armed without changing ordinary selection.
+- Linked A/B power controls and linked Auto increase timing, with separate saved link choices.
+- Mode-specific rates, Generator rate multiplication, recent files, and simultaneous Player progress.
+- Continuous watch page dragging, retained selection indication, and global Play/Pause resume.
 
-<table>
-  <tr>
-    <td>Player</td>
-    <td>Generator</td>
-    <td>Activity</td>
-  </tr>
-  <tr>
-    <td><a href="screenshots/player.png"><img src="screenshots/player.png" width="270" alt="Player"></a></td>
-    <td><a href="screenshots/generator.png"><img src="screenshots/generator.png" width="270" alt="Generator"></a></td>
-    <td><a href="screenshots/activity.png"><img src="screenshots/activity.png" width="270" alt="Activity"></a></td>
-  </tr>
-</table>
+Original playback, generation, device integration and most of the application come from Howl.
+See the [upstream documentation](docs/original-howl-readme.md) for background and device support.
+This release does not claim physical validation on every supported device or watch.
 
-## Main controls
+## Privacy and connections
 
-Howl's main controls are displayed in the top section of the screen. The diagram below shows their basic functions. 
+The optional watch feature uses Wear OS Data Layer and compatible Google Play services. It can
+use Google's relay when needed; it is not strictly local. Watch control is off until enabled
+on the phone. Discreet display controls hide labels in the app, not file contents, document
+pickers, debug logs, screenshots or the Android task preview.
 
-<a href="screenshots/controls_annotated.png"><img src="screenshots/controls_annotated.png" width="600" alt="Annotated controls"></a>
+The optional HTTP/WebSocket remote API retains Howl-compatible ports 4695/4696. If several
+variants run on the same phone, enable that network API in only one at a time. It is separate
+from watch control and is off by default.
 
-## Electrode setup
+## Source and support
 
-For most devices, Howl expects you to set up your electrodes such that channel A creates a "lower down" sensation, and channel B creates a "higher up" one. This is especially important when playing funscripts, as our algorithm will distribute power according to the positions in the funscript, so that you feel sensations in the right place.
+Report fork bugs in [this repository](https://github.com/Self-Estim/Howl-at-the-Moon/issues),
+including the app versions, Android/Wear OS version, device model and steps to reproduce.
+Check reports/screenshots for private file or activity names before sharing them.
 
-Always follow best practice and your device manufacturer's instructions, and do not under any circumstances connect any electrode above your waist.
+The MIT licence and original copyright notices are retained in [license.md](license.md).
+The original [branding policy](trademarks.md) is retained; this fork is not an official release.
 
-## Documentation
-
-The [Howl wiki](https://github.com/Amethyst-Sysadmin/Howl/wiki) contains comprehensive documentation on all aspects of the app, including explanations of all features and settings.
-
-## Common questions
-
-**Can I use Howl on iOS?**
-No. Howl is a native Android app, so it's unlikely that an iOS version will ever exist (that would require rewriting most of the app).
-
-## Privacy
-
-Howl fully respects your privacy.
-
-* There is no user tracking.
-* There is no advertising.
-* No registration is required, we do not collect any personal details.
-* Howl runs locally on your Android device, and does not require internet access.
-
-## License
-
-All original code is released under the MIT License. This is a very permissive license that allows you to make modifications, or use it in your own projects, including commerical use.
-
-The use of trademarks such as Howl's name, logos and branding is governed by a separate policy, published in the included "trademarks.md".
+For source builds, use JDK 21, the Android SDK matching the Gradle configuration, and the
+included Gradle wrapper. Run `./gradlew :app:assembleDebug :wear:assembleDebug` (or `gradlew.bat`
+on Windows). Debug signing is separate from public release signing. Release packaging is
+documented in [docs/build-release.md](docs/build-release.md).

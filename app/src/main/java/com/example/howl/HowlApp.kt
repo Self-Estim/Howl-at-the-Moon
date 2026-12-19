@@ -12,6 +12,7 @@ const val howlVersion = BuildConfig.VERSION_NAME
 
 class HowlApp : Application() {
     companion object {
+        @Volatile var runtimeReady = false
         @SuppressLint("StaticFieldLeak")
         lateinit var context: Context
             private set
@@ -26,7 +27,7 @@ class HowlApp : Application() {
 
         val androidVersion = Build.VERSION.RELEASE
         val androidSDK = Build.VERSION.SDK_INT
-        HLog.i("Howl", "Howl $howlVersion running on Android $androidVersion (SDK $androidSDK)")
+        HLog.i("Howl", "${getString(R.string.app_name)} $howlVersion running on Android $androidVersion (SDK $androidSDK)")
 
         OutputManager.initialise()
 
@@ -37,6 +38,11 @@ class HowlApp : Application() {
                 if (states.isNotEmpty()) {
                     OutputManager.restoreOutputs(states)
                 }
+                TimerAcknowledgment.initialize()
+                PowerLinks.initialize()
+                Generator.updateInfo()
+                WatchControl.initialized = true
+                runtimeReady = true
             }
             RemoteControlServer.initialise()
             Log.d("Howl", "Async initialisation complete.")

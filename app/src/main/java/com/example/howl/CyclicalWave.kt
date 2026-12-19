@@ -240,14 +240,16 @@ class WaveManager : ActivityComponent {
         waves.remove(wave.name)
     }
 
-    override fun update(deltaTime: Double) {
-        require(deltaTime >= 0.0) { "Time delta may not be negative"}
+    override fun update(deltaTime: Double) = update(deltaTime, 1.0)
+    fun update(deltaTime: Double, phaseMultiplier: Double) {
+        require(phaseMultiplier.isFinite() && phaseMultiplier > 0.0)
+        require(deltaTime.isFinite() && deltaTime >= 0.0) { "Time delta may not be negative"}
         if (isStopped)
             return
 
         baseSpeed.update(deltaTime)
 
-        val playbackTime = deltaTime * currentSpeed
+        val playbackTime = deltaTime * currentSpeed * phaseMultiplier
 
         if (stopTargetCycle != null && currentTime + playbackTime >= stopTargetCycle!!) {
             currentTime = stopTargetCycle!!

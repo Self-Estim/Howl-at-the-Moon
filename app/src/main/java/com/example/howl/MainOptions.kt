@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +46,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import dev.control.contract.ChannelStatus
+import dev.control.contract.linkedPowers
 
 data class MainOptionsState (
     val channelAPower: Int = 0,
@@ -57,8 +61,12 @@ object MainOptions {
     val POWER_RANGE: IntRange = 0..200
     private val _state = MutableStateFlow(MainOptionsState())
     val state: StateFlow<MainOptionsState> = _state.asStateFlow()
-    private var autoIncrementPowerCounterA: Long = 0L
-    private var autoIncrementPowerCounterB: Long = 0L
+    private val autoIncreaseClock = AutoIncreaseClock()
+    fun resetAutoIncreaseClock() = autoIncreaseClock.reset()
+    fun adjustPower(channel: Int, direction: Int) {
+        if (Prefs.powerChannelsLinked.value) adjustLinkedPower(channel, direction)
+        else if (direction > 0) incrementChannelPower(channel) else decrementChannelPower(channel)
+    }
 
     fun setChannelPower(channel: Int, power: Int) {
         when (channel) {
@@ -73,6 +81,20 @@ object MainOptions {
                 _state.update { it.copy(channelBPower = newPower) }
             }
             else -> {}
+        }
+    }
+
+    fun adjustLinkedPower(channel: Int, direction: Int) {
+        require(channel in 0..1 && direction in listOf(-1, 1))
+        _state.update { current ->
+            val limitA = Prefs.powerLimitA.value
+            val limitB = Prefs.powerLimitB.value
+            val (a, b) = linkedPowers(
+                ChannelStatus(current.channelAPower, limitA, Prefs.powerStepA.value),
+                ChannelStatus(current.channelBPower, limitB, Prefs.powerStepB.value),
+                channel, direction,
+            )
+            current.copy(channelAPower = a.coerceIn(0..limitA), channelBPower = b.coerceIn(0..limitB))
         }
     }
 
@@ -128,28 +150,14 @@ object MainOptions {
 
     fun autoIncreasePower(elapsed: Double) {
         val options = state.value
-
-        if (options.autoIncreasePower && !options.globalMute) {
-            // Using milliseconds internally avoids an annoying issue where the channel updates
-            // can desynchronise from each other over time due to floating point errors
-            val elapsedMs = (elapsed * 1000).toLong()
-            if (options.channelAPower > 0)
-                autoIncrementPowerCounterA += elapsedMs
-            if (options.channelBPower > 0)
-                autoIncrementPowerCounterB += elapsedMs
-
-            val autoIncrementDelayA = (Prefs.powerAutoIncrementDelayA.value * 1000).toLong()
-            val autoIncrementDelayB = (Prefs.powerAutoIncrementDelayB.value * 1000).toLong()
-            //Log.d("MainControls", "Auto increment calculation $autoIncrementPowerCounterA / $autoIncrementDelayA      $autoIncrementPowerCounterB / $autoIncrementDelayB")
-            if (autoIncrementPowerCounterA >= autoIncrementDelayA) {
-                autoIncrementPowerCounterA = 0L
-                incrementChannelPower(0, 1)
-            }
-            if (autoIncrementPowerCounterB >= autoIncrementDelayB) {
-                autoIncrementPowerCounterB = 0L
-                incrementChannelPower(1, 1)
-            }
-        }
+        if (!options.autoIncreasePower || options.globalMute || !elapsed.isFinite() || elapsed <= 0) return
+        val (dueA, dueB) = autoIncreaseClock.advance((elapsed * 1000).toLong(),
+            options.channelAPower > 0, options.channelBPower > 0,
+            Prefs.powerAutoIncrementDelayA.value.toLong() * 1000,
+            Prefs.powerAutoIncrementDelayB.value.toLong() * 1000, Prefs.powerAutoIncreaseLinked.value)
+        if (dueA || dueB) _state.update { current -> current.copy(
+            channelAPower = (current.channelAPower + if (dueA) 1 else 0).coerceIn(0, Prefs.powerLimitA.value),
+            channelBPower = (current.channelBPower + if (dueB) 1 else 0).coerceIn(0, Prefs.powerLimitB.value)) }
     }
 
     fun singleChannelMode(): Boolean {
@@ -159,12 +167,13 @@ object MainOptions {
     }
 
     fun setGlobalMute(muted: Boolean) {
+        if (muted) WakeTimer.interruptPreparation()
+        if (!muted && state.value.globalMute && Player.playerState.value.isPlaying) GentleStart.begin()
         _state.update { it.copy(globalMute = muted)}
     }
 
     fun setAutoIncreasePower(autoIncrease: Boolean) {
-        autoIncrementPowerCounterA = 0L
-        autoIncrementPowerCounterB = 0L
+        resetAutoIncreaseClock()
         _state.update { it.copy(autoIncreasePower = autoIncrease)}
     }
 
@@ -178,15 +187,22 @@ class MainOptionsViewModel : ViewModel() {
     val pulseChartMode: StateFlow<PulseChartMode> = _pulseChartMode.asStateFlow()
 
     fun setChannelPower(channel: Int, power: Int) {
-        MainOptions.setChannelPower(channel, power)
+        if (!Prefs.powerChannelsLinked.value) MainOptions.setChannelPower(channel, power)
+        else {
+            val (a, b) = MainOptions.getPowerLevels()
+            val delta = (power - MainOptions.getChannelPower(channel)).coerceIn(-minOf(a, b),
+                minOf(Prefs.powerLimitA.value - a, Prefs.powerLimitB.value - b).coerceAtLeast(0))
+            MainOptions.setChannelPower(0, a + delta)
+            MainOptions.setChannelPower(1, b + delta)
+        }
     }
 
     fun incrementChannelPower(channel: Int) {
-        MainOptions.incrementChannelPower(channel)
+        MainOptions.adjustPower(channel, 1)
     }
 
     fun decrementChannelPower(channel: Int) {
-        MainOptions.decrementChannelPower(channel)
+        MainOptions.adjustPower(channel, -1)
     }
 
     fun setGlobalMute(muted: Boolean) {
@@ -219,6 +235,7 @@ fun MainOptionsPanel(
 
     val minSeparation = 0.05
     val muted = mainOptionsState.globalMute
+    val powerLinked by Prefs.powerChannelsLinked.collectAsStateWithLifecycle()
     val autoIncreasePower = mainOptionsState.autoIncreasePower
     val swapChannels = mainOptionsState.swapChannels
     val toolbarButtonHeight = 50.dp
@@ -243,14 +260,26 @@ fun MainOptionsPanel(
                 channelLabel = "A",
                 power = mainOptionsState.channelAPower,
                 viewModel = viewModel,
+                modifier = Modifier.weight(1f),
             )
 
+            Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween) {
+                PowerLinkButton(powerLinked, { PowerLinks.manual(!powerLinked) }, "power channels")
+                Box(Modifier.padding(bottom = 18.dp)) {
+                    IconButton(onClick = { viewModel.setSwapChannels(!swapChannels) }, modifier = Modifier.size(48.dp)) {
+                        Icon(painterResource(R.drawable.swap), contentDescription = "Swap channels",
+                            tint = if (swapChannels) activeButtonColour else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
             // Right side: Channel B controls
             PowerLevelPanel(
                 channelIndex = 1,
                 channelLabel = "B",
                 power = mainOptionsState.channelBPower,
                 viewModel = viewModel,
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -277,7 +306,7 @@ fun MainOptionsPanel(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
-                    modifier = Modifier.height(toolbarButtonHeight),
+                    modifier = Modifier.weight(1f).height(toolbarButtonHeight),
                     contentPadding = PaddingValues(2.dp),
                     onClick = {
                         viewModel.setAutoIncreasePower(!autoIncreasePower)
@@ -290,7 +319,7 @@ fun MainOptionsPanel(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
-                    modifier = Modifier.height(toolbarButtonHeight),
+                    modifier = Modifier.weight(1f).height(toolbarButtonHeight),
                     contentPadding = PaddingValues(2.dp),
                     onClick = {
                         viewModel.cyclePulseChart()
@@ -302,18 +331,9 @@ fun MainOptionsPanel(
                     Icon(painter = painterResource(R.drawable.chart), contentDescription = "Pulse chart")
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    modifier = Modifier.height(toolbarButtonHeight),
-                    contentPadding = PaddingValues(2.dp),
-                    onClick = {
-                        viewModel.setSwapChannels(!swapChannels)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (swapChannels) activeButtonColour else ButtonDefaults.buttonColors().containerColor
-                    )
-                ) {
-                    Icon(painter = painterResource(R.drawable.swap), contentDescription = "Swap channels")
-                }
+                Box(Modifier.weight(1f)) { SleepTimerButton(Modifier.fillMaxWidth()) }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) { WakeTimerButton(Modifier.fillMaxWidth()) }
             }
 
             if (pulseChartMode != PulseChartMode.Off) {
@@ -447,12 +467,13 @@ fun PowerLevelPanel(
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
         ) {
             LongPressButton(
                 onClick = { viewModel.decrementChannelPower(channelIndex) },
                 onLongClick = { viewModel.setChannelPower(channelIndex, 0) },
-                modifier = Modifier.size(68.dp)
+                modifier = Modifier.weight(1f).height(68.dp)
             ) {
                 Column {
                     Icon(
@@ -466,7 +487,7 @@ fun PowerLevelPanel(
             LongPressButton(
                 onClick = { viewModel.incrementChannelPower(channelIndex) },
                 onLongClick = {},
-                modifier = Modifier.size(68.dp)
+                modifier = Modifier.weight(1f).height(68.dp)
             ) {
                 Column {
                     Icon(

@@ -77,9 +77,7 @@ class EnumListAdapter<T : Enum<T>>(private val values: Array<T>) : PreferenceAda
 
     override fun deserialise(value: String): List<T> {
         val names: List<String> = Json.decodeFromString(value)
-        return names.map { name ->
-            values.first { it.name == name }
-        }
+        return names.mapNotNull { name -> values.firstOrNull { it.name == name } }
     }
 }
 
@@ -145,6 +143,16 @@ object Prefs {
     // A dedicated scope for database operations to keep them off the main thread
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    internal fun wakeSnapshot(prefix: String): Map<String, String> = registry
+        .filterKeys { it.startsWith(prefix) && !it.contains("favourites") && !it.contains("excluded") && !it.contains("cowboy") }
+        .mapValues { it.value.serialise() }
+    internal fun restoreWakeSnapshot(values: Map<String, String>) {
+        values.forEach { (name, value) ->
+            require((name.startsWith("activity_") || name.startsWith("generator_")) && !name.contains("cowboy"))
+            registry[name]?.loadFromString(value)
+        }
+    }
+
     // Called at application startup
     fun initialise(db: HowlDatabase) {
         database = db
@@ -157,6 +165,11 @@ object Prefs {
                 Log.d("Preferences","Loading preference ${entity.name} -> ${entity.value}")
                 registry[entity.name]?.loadFromString(entity.value)
             }
+            val saved = entities.orEmpty().associate { it.name to it.value }
+            RatePolicy.migration(saved).forEach { (key, value) ->
+                (registry[key] as? Preference<Float>)?.let { pref -> pref.value = value; if (key !in saved) pref.save() }
+            }
+            playerPlaybackSpeed.value = RatePolicy.valid(playerPlaybackSpeed.value)
             onComplete()
         }
     }
@@ -216,11 +229,22 @@ object Prefs {
     }
 
     // Player settings
+    val watchControl = register("watch_control", false, BooleanAdapter)
+    val watchShowNames = register("watch_show_names", false, BooleanAdapter)
+    val watchShowFileNames = register("watch_show_file_names", false, BooleanAdapter)
+
+    // Preserve existing phone visibility until the user opts into Discreet.
+    val phonePrivacyMode = register("phone_privacy_mode", PhonePrivacyMode.ALWAYS, EnumAdapter(PhonePrivacyMode.entries.toTypedArray()))
     val playerRemoteLatency = register("player_remote_latency", 0.2f, FloatAdapter)
     val playerPlaybackSpeed = register("player_playback_speed", 1.0f, FloatAdapter)
+    val activityPlaybackSpeed = register("activity_playback_speed", 1.0f, FloatAdapter)
+    val generatorPlaybackSpeed = register("generator_playback_speed", 1.0f, FloatAdapter)
     val playerShowSyncFineTune = register("player_show_sync_fine_tune", false, BooleanAdapter)
 
     // Power related
+    val powerChannelsLinked = register("power_channels_linked", true, BooleanAdapter)
+    val powerAutoIncreaseLinked = register("power_auto_increase_linked", true, BooleanAdapter)
+    val powerGentleStart = register("power_gentle_start", true, BooleanAdapter)
     val powerLimitA = register("power_limit_a", 70, IntAdapter)
     val powerLimitB = register("power_limit_b", 70, IntAdapter)
     val powerStepA = register("power_step_a", 1, IntAdapter)
@@ -250,6 +274,8 @@ object Prefs {
     val generatorWaveChangeProbability = register("generator_wave_change_prob", 0.2f, FloatAdapter)
 
     // Activity related (global)
+    val activityWaveformMode = register("activity_waveform_mode", ActivityWaveformMode.CLASSIC,
+        EnumAdapter(ActivityWaveformMode.entries.toTypedArray()))
     val activityChangeProbability = register("activity_change_prob", 0.0f, FloatAdapter)
     val activityExcludedFromRandom = register("activity_excluded_from_random", listOf(ActivityType.CALIBRATE_POWER, ActivityType.CALIBRATE_FREQ,
         ActivityType.CALIBRATE_POSITION), EnumListAdapter(ActivityType.entries.toTypedArray()))

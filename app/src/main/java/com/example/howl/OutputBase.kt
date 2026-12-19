@@ -14,14 +14,6 @@ import kotlin.math.max
 const val MAIN_LOOP_RATE_HZ = 40
 const val MAIN_LOOP_INTERVAL_SECS = 1.0 / MAIN_LOOP_RATE_HZ  // 0.025s
 
-@Serializable
-data class Pulse (
-    val ampA: Float = 0.0f,
-    val ampB: Float = 0.0f,
-    val freqA: Float = 0.0f,
-    val freqB: Float = 0.0f
-)
-
 /**
  * A fully-resolved pulse ready for output delivery. Contains all [Pulse] fields
  * plus the device power levels and frequencies mapped into Hz for the app's
@@ -231,7 +223,7 @@ abstract class BaseOutput : Output {
      * Entry point called once per 40Hz loop iteration.
      * Handles division and batching transparently.
      */
-    fun receivePulse(pulse: Pulse, powerA: Int, powerB: Int) {
+    fun receivePulse(pulse: Pulse, powerA: Int, powerB: Int, outputGain: Float = 1f) {
         val cal = _calibration.value
         val tw = _tweaks.value
 
@@ -270,8 +262,8 @@ abstract class BaseOutput : Output {
         // Generate our final output pulse, ensuring fields are clamped to appropriate ranges
         // to guard against calculation errors anywhere in the generation or effects chain.
         val outputPulse = OutputPulse(
-            ampA = (tweakedPulse.ampA * ampAScale * freqScaleA * amplitudeScaling).coerceIn(0f, 1f),
-            ampB = (tweakedPulse.ampB * ampBScale * freqScaleB * amplitudeScaling).coerceIn(0f, 1f),
+            ampA = dev.control.contract.attenuateOutput(tweakedPulse.ampA * ampAScale * freqScaleA * amplitudeScaling, outputGain),
+            ampB = dev.control.contract.attenuateOutput(tweakedPulse.ampB * ampBScale * freqScaleB * amplitudeScaling, outputGain),
             freqA = (tweakedPulse.freqA).coerceIn(0f, 1f),
             freqB = (tweakedPulse.freqB).coerceIn(0f, 1f),
             freqAHz = (minFrequency + tweakedPulse.freqA * frequencyRange).coerceIn(minFrequencyLimit.toFloat(), maxFrequencyLimit.toFloat()),
@@ -365,6 +357,8 @@ abstract class BluetoothOutput(
     override suspend fun connect() {
         handler.scanAndConnect()
     }
+
+    suspend fun connectRemembered(): Result<Unit> = handler.scanAndConnect(rememberedOnly = true)
 
     override fun disconnect() {
         handler.disconnect()

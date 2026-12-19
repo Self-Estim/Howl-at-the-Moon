@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -58,6 +59,9 @@ enum class ActivityType(val displayName: String, val iconResId: Int) {
     MILLION("Million", R.drawable.money) { override fun create() = MillionActivity() };
 
     abstract fun create(): Activity
+
+    val isCalibration: Boolean
+        get() = this == CALIBRATE_POWER || this == CALIBRATE_FREQ || this == CALIBRATE_POSITION
 }
 
 object ActivityHost : PulseSource {
@@ -81,15 +85,34 @@ object ActivityHost : PulseSource {
     private val _currentActivity = MutableStateFlow(switchActivity(randomActivityType()))
     val currentActivity: StateFlow<ActivityState> = _currentActivity.asStateFlow()
 
-    override fun getPulse(time: Double, deltaTime: Double): Pulse {
+    private val waveform = ActivityWaveformConditioner()
+    private val resetWaveform = AtomicBoolean(true)
+    private var lastActivity: Activity? = null
+    private var lastWaveformMode: ActivityWaveformMode? = null
+
+    override fun onPlaybackStart() {
+        resetWaveform.set(true)
+    }
+
+    override fun getPulse(time: Double, deltaTime: Double): Pulse = getPulse(time, deltaTime, deltaTime)
+    override fun getPulse(time: Double, deltaTime: Double, realDeltaTime: Double): Pulse {
         val changeProbability = Prefs.activityChangeProbability.value
-        val probability = (changeProbability * 3.0 * deltaTime) / 60.0
+        val probability = (changeProbability * 3.0 * realDeltaTime) / 60.0
         if (Random.nextDouble() < probability) {
             randomActivity()
         }
 
-        _currentActivity.value.instance.runSimulation(deltaTime)
-        return _currentActivity.value.instance.getPulse()
+        val activity = _currentActivity.value
+        val mode = Prefs.activityWaveformMode.value
+        val sessionChanged = resetWaveform.getAndSet(false)
+        if (sessionChanged || lastActivity !== activity.instance || lastWaveformMode != mode) {
+            waveform.reset()
+            lastActivity = activity.instance
+            lastWaveformMode = mode
+        }
+        activity.instance.runSimulation(deltaTime)
+        val pulse = activity.instance.getPulse()
+        return waveform.process(pulse, realDeltaTime, mode, activity.type.isCalibration)
     }
 
     private fun switchActivity(type: ActivityType): ActivityState {
@@ -101,17 +124,19 @@ object ActivityHost : PulseSource {
 
     fun setCurrentActivity(type: ActivityType) {
         _currentActivity.value = switchActivity(type)
+        if (Player.playerState.value.activePulseSource === this) Player.refreshRate()
     }
 
     fun randomActivityType(avoid: ActivityType? = null): ActivityType {
         val excluded = Prefs.activityExcludedFromRandom.value
-        val candidates = ActivityType.entries.filter {
+        val eligible = ActivityType.entries
+        val candidates = eligible.filter {
             it !in excluded && it != avoid
         }
         // Fallback: If everything is excluded, pick anything EXCEPT the 'avoid' type if possible
         return candidates.randomOrNull()
-            ?: ActivityType.entries.filter { it != avoid }.randomOrNull()
-            ?: ActivityType.entries.random()
+            ?: eligible.filter { it != avoid }.randomOrNull()
+            ?: eligible.random()
     }
 
     fun randomActivity() {
@@ -151,20 +176,25 @@ fun ActivityHostPanel(
     modifier: Modifier = Modifier
 ) {
     val currentState by ActivityHost.currentActivity.collectAsStateWithLifecycle()
+    val namesVisible = phoneNamesVisible()
     val currentType = currentState.type
     val currentInstance = currentState.instance
     val activityChangeProbability by Prefs.activityChangeProbability.collectAsStateWithLifecycle()
-    val excludedActivities by Prefs.activityExcludedFromRandom.collectAsStateWithLifecycle()
+    val waveformMode by Prefs.activityWaveformMode.collectAsStateWithLifecycle()
+    val savedExclusions by Prefs.activityExcludedFromRandom.collectAsStateWithLifecycle()
+    val excludedActivities = savedExclusions
     val playerState by Player.playerState.collectAsStateWithLifecycle()
     val isPlaying = playerState.isPlaying && playerState.activePulseSource == ActivityHost
     val excludedColor = MaterialTheme.colorScheme.error
-    val isCalibration = currentType.displayName.contains("Calibrate")
+    val isCalibration = currentType.isCalibration
+    val watchEnabled by Prefs.watchControl.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        if (watchEnabled) Text("Watch alias: ${WatchActivities.alias(currentType)}", style = MaterialTheme.typography.bodySmall)
         // First Surface: Controls and Probability
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -188,7 +218,7 @@ fun ActivityHostPanel(
                         currentValue = currentType,
                         onValueChange = { viewModel.setCurrentActivity(it) },
                         options = ActivityType.entries,
-                        getText = { it.displayName },
+                        getText = { PhonePrivacy.activityLabel(it, namesVisible) },
                         getIcon = { it.iconResId },
                         textColor = {
                             if (it in excludedActivities) excludedColor else Color.Unspecified
@@ -232,6 +262,39 @@ fun ActivityHostPanel(
                     }
                 }
 
+                ModeSpeedControl("activity")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Waveform method", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f))
+                    OptionPicker(
+                        currentValue = waveformMode,
+                        onValueChange = {
+                            // Change methods while stopped, discarding any partially built batch.
+                            // The user can compare methods by pressing Play again.
+                            if (isPlaying) viewModel.stop()
+                            Prefs.activityWaveformMode.value = it
+                            Prefs.activityWaveformMode.save()
+                        },
+                        options = ActivityWaveformMode.entries,
+                        getText = { it.displayName }
+                    )
+                }
+                Text(
+                    text = if (isCalibration) {
+                        "Calibration always uses Classic."
+                    } else if (waveformMode == ActivityWaveformMode.ENHANCED) {
+                        "Experimental smoothing of Activity amplitude rises and frequency changes. " +
+                            "Reductions and silence are immediate. Affects Activity output and recordings."
+                    } else {
+                        "Original Howl Activity waveforms."
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+
                 SliderWithLabel(
                     label = "Random activity change probability",
                     value = activityChangeProbability,
@@ -260,7 +323,7 @@ fun ActivityHostPanel(
                 if(!isCalibration) {
                     // Title
                     Text(
-                        text = "${currentType.displayName} settings",
+                        text = "${PhonePrivacy.activityLabel(currentType, namesVisible)} settings",
                         style = MaterialTheme.typography.titleLarge
                     )
 

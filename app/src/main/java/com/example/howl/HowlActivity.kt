@@ -44,6 +44,17 @@ private data class PermissionRequest(
 )
 
 class HowlActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        WatchControl.phoneVisible = true
+    }
+
+    override fun onStop() {
+        PhonePrivacy.background()
+        WatchControl.phoneVisible = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -113,7 +124,7 @@ fun HowlAppScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    Scaffold { innerPadding ->
+    Scaffold(topBar = { PhonePrivacyToolbar() }) { innerPadding ->
         val containerModifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)

@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.Locale
 import java.lang.ref.WeakReference
@@ -83,6 +84,8 @@ interface PulseSource {
     val shouldLoop: Boolean
     val readyToPlay: Boolean
     val latencyCompensation: Boolean
+    fun onPlaybackStart() {}
+    fun getPulse(time: Double, deltaTime: Double, realDeltaTime: Double): Pulse = getPulse(time, deltaTime)
     fun getPulse(time: Double, deltaTime: Double): Pulse
 }
 
@@ -142,33 +145,43 @@ object Player {
         }
     }
 
-    fun getPulse(time: Double, deltaTime: Double): Pulse {
+    fun getPulse(time: Double, deltaTime: Double, realDeltaTime: Double = deltaTime): Pulse {
         val activePulseSource = playerState.value.activePulseSource
-        return activePulseSource?.getPulse(time, deltaTime) ?: Pulse()
+        return activePulseSource?.getPulse(time, deltaTime, realDeltaTime) ?: Pulse()
     }
+    fun refreshRate() { playhead.setSpeed(ModeRates.timeline(playerState.value.activePulseSource)) }
 
     fun stopPlayer() {
+        WakeTimer.interruptPreparation()
         _playerState.update { it.copy(isPlaying = false) }
         playhead.stop()
+        WakeTimer.envelope.cancel()
         OutputManager.stop()
     }
 
     fun startPlayer(from: Double? = null) {
+        if (SleepTimer.expireIfDue()) return
         val playerState = playerState.value
         val playFrom = from ?: playhead.position
         if (playerState.activePulseSource?.readyToPlay != true) return
 
+        notePlayback(playerState.activePulseSource)
+        SleepTimer.beginPlayback()
+        if (!playerState.isPlaying) GentleStart.begin()
+        playerState.activePulseSource.onPlaybackStart()
         _playerState.update { it.copy(isPlaying = true) }
-        playhead.setSpeed(Prefs.playerPlaybackSpeed.value.toDouble())
+        refreshRate()
         playhead.start(playFrom)
         OutputManager.start()
 
         val context = contextRef?.get() ?: return
-        context.startService(Intent(context, PlayerService::class.java))
+        androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, PlayerService::class.java))
     }
 
-    fun loadFile(uri: Uri, context: Context) {
-        val fileName = uri.getName(context)
+    fun prepareFile(uri: Uri, context: Context): PulseSource? {
+        val fileName = uri.getName(context).ifBlank {
+            if (uri.scheme == "file") uri.lastPathSegment.orEmpty() else ""
+        }
         val extension = fileName.substringAfterLast('.', "").lowercase()
 
         val source: PulseSource? = try {
@@ -200,13 +213,44 @@ object Player {
         if (source != null) {
             HLog.i("Player", "Loaded local file \"$fileName\" (${extension.uppercase()}, ${source.duration?.let { "%.1fs".format(it) } ?: "∞"})")
         }
+        return source
+    }
 
+    private val selectedFile = MutableStateFlow<String?>(null)
+    val selectedFileUri = selectedFile.asStateFlow()
+    fun selectPreparedFile(uri: String) { selectedFile.value = uri }
+    private val fileUris = java.util.WeakHashMap<PulseSource, String>()
+    fun registerFile(source: PulseSource, uri: String) { fileUris[source] = uri; selectedFile.value = uri }
+    fun currentFileUri(): String? = playerState.value.activePulseSource?.let { fileUris[it] }
+    fun loadFile(uri: Uri, context: Context): Boolean {
+        val source = prepareFile(uri, context) ?: return false
+        registerFile(source, uri.toString())
+        RecentFiles.opened(uri, uri.getName(context).ifBlank { uri.lastPathSegment.orEmpty() }, context)
+        stopPlayer()
         switchPulseSource(source)
+        return true
+    }
+
+    private val _filePlays = MutableStateFlow(0)
+    val filePlays = _filePlays.asStateFlow()
+    private var countedFile: PulseSource? = null
+    private var countedPlays = 0
+    fun noteFileRepeat() {
+        if (countedFile == null || playerState.value.activePulseSource !== countedFile) return
+        countedPlays++
+        _filePlays.value = countedPlays
+    }
+    private fun notePlayback(source: PulseSource) {
+        if (source is HWLPulseSource || source is FunscriptPulseSource) {
+            if (source !== countedFile) { countedFile = source; countedPlays = 1 }
+            _filePlays.value = countedPlays
+        } else { countedFile = null; countedPlays = 0; _filePlays.value = 0 }
     }
 
     fun switchPulseSource(source: PulseSource?) {
         val playerState = playerState.value
         if (source == null || playerState.activePulseSource != source) {
+            _filePlays.value = if (source != null && source === countedFile) countedPlays else 0
             _playerState.update { it.copy(
                 activePulseSource = source,
                 isPlaying = false,
@@ -227,7 +271,7 @@ object Player {
             Log.d("Player", "Ignored seek command (unseekable source).")
             return
         }
-        playhead.setSpeed(Prefs.playerPlaybackSpeed.value.toDouble())
+        refreshRate()
         val pos = position ?: playhead.position
         playhead.seek(pos)
         setPlayerPosition(pos)
@@ -255,9 +299,29 @@ class PlayerViewModel : ViewModel() {
         Player.seek(position)
     }
 
-    fun loadFile(uri: Uri, context: Context) {
-        Player.loadFile(uri, context)
+    private val _prepared = MutableStateFlow<Pair<PulseSource, Uri>?>(null)
+    val prepared = _prepared.asStateFlow()
+    private var prepareGeneration = 0
+    fun prepareFile(uri: Uri, context: Context) {
+        val generation = ++prepareGeneration
+        viewModelScope.launch {
+            val source = withContext(Dispatchers.IO) { Player.prepareFile(uri, context) }
+            if (generation == prepareGeneration && source != null) {
+                _prepared.value = source to uri
+                Player.selectPreparedFile(uri.toString())
+            }
+        }
     }
+    fun playPrepared(context: Context) {
+        val (source, uri) = _prepared.value ?: return
+        Player.stopPlayer()
+        Player.registerFile(source, uri.toString())
+        RecentFiles.opened(uri, uri.getName(context).ifBlank { uri.lastPathSegment.orEmpty() }, context)
+        Player.switchPulseSource(source)
+        Player.startPlayer(0.0)
+        _prepared.value = null
+    }
+    fun loadFile(uri: Uri, context: Context) { Player.loadFile(uri, context) }
 
     fun clearRecording() {
         Player.recorder.clear()
@@ -331,18 +395,6 @@ fun AdvancedControlsPanel(
         ) {
             Text(text = "Player settings", style = MaterialTheme.typography.headlineSmall)
         }
-        SliderWithLabel(
-            label = "Playback speed",
-            value = playerPlaybackSpeed,
-            onValueChange = {
-                Prefs.playerPlaybackSpeed.value = it
-                viewModel.seek()
-            },
-            onValueChangeFinished = { Prefs.playerPlaybackSpeed.save() },
-            valueRange = 0.25f..4.0f,
-            steps = 14,
-            valueDisplay = { String.format(Locale.US, "%03.2f", it) }
-        )
         SliderWithLabel(
             label = "Remote latency (seconds)",
             value = playerRemoteLatency,
@@ -530,6 +582,7 @@ fun RecordPanel(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PlayerPanel(
     viewModel: PlayerViewModel,
@@ -538,6 +591,7 @@ fun PlayerPanel(
 ) {
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val activeSource = playerState.activePulseSource
+    val namesVisible = phoneNamesVisible()
     val playerShowSyncFineTune by Prefs.playerShowSyncFineTune.collectAsStateWithLifecycle()
     val showFunscriptMeters by Prefs.miscShowFunscriptMeters.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -552,7 +606,7 @@ fun PlayerPanel(
         contract = ActivityResultContracts.OpenDocument(),
         onResult = { uri: Uri? ->
             uri?.let {
-                viewModel.loadFile(uri, context)
+                viewModel.prepareFile(uri, context)
             }
         }
     )
@@ -567,16 +621,31 @@ fun PlayerPanel(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                RecentFilesButton()
+                ModeSpeedControl("file")
+            }
+            val prepared by viewModel.prepared.collectAsStateWithLifecycle()
+            prepared?.let { (source, _) ->
+                val preparedName by source.displayName.collectAsStateWithLifecycle()
+                Text(if (namesVisible) "Ready: $preparedName" else "Ready: Selected file")
+                Button(onClick = { viewModel.playPrepared(context) }) { Text("Play selected") }
+            }
             // File Name Display
             Text(
-                text = displayName,
+                text = if (namesVisible || activeSource == null) displayName else when (activeSource) {
+                    ActivityHost -> "Activity"
+                    Generator -> "Generator"
+                    else -> "Player file"
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 10.dp)
             )
 
-            if (displayInfo.isNotEmpty()) {
+            if (namesVisible && displayInfo.isNotEmpty()) {
                 Text(
                     text = displayInfo,
                     maxLines = 1,
@@ -623,7 +692,6 @@ fun PlayerPanel(
                 // File Picker Button
                 Button(
                     onClick = {
-                        viewModel.stopPlayer()
                         filePickerLauncher.launch(arrayOf("*/*"))
                     }
                 ) {
