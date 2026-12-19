@@ -45,6 +45,16 @@ I'm making a **testing release** available for feedback: phone **2.2.2-moon.2** 
 - **Separate installation from Howl and Waveform**, with separate settings and permissions, the new Howl at the Moon icon, and matching signed phone/watch APKs. Moon's Control always targets Moon; Waveform's Controller can remain installed separately.
 - **A single installation ZIP**, individual APKs, a standalone illustrated HTML guide, checksums, public signing certificate, source archive and testing notes. The optional Windows helper verifies the package, reuses trusted connections where possible, offers guided pairing/manual fallback, explains first install versus update, and refuses downgrades without uninstalling or clearing data. Wear Installer 2 is the phone-only watch-installation alternative.
 
+### Planned Sleep/Wake disclaimer update — next version
+
+The following revised warning is queued for the version after moon.2; it is not the wording shipped in moon.2. Existing acceptance will be reset once when that update is installed, and accepting the revised notice on either device will satisfy the shared phone/watch acknowledgment.
+
+> Warning: During sleep, electrodes and wires can migrate, become disconnected, entangle or strangulate body parts, creating unexpected results and risks of injury to areas which may have become desensitized/numb, making a user unable to feel the injury as it becomes more serious through the night. Conductive gels can also dry, creating unexpected results and risks of injury. Use Sleep or Wake features at your own risk.
+
+Checkbox wording remains:
+
+> I have read, understand, and accept these risks and agree to hold the app and device developers harmless if I experience adverse results and/or injury.
+
 ### Testing and limits
 
 This is hobbyist testing software, supplied without warranty and used at your own risk. Read the in-app notices and your device's instructions. Software checks include 149 JVM tests, 52 phone Android checks, 54 watch Android checks, final signed-APK capability verification, and signed-release update/data-preservation checks. The corrected pair also connected successfully on a physical phone and Wear OS watch. They do not establish every physical device or overnight behavior. **Coyote 3 buffered ramp/unmute/fade/stop response still needs device-specific physical acceptance.** Clean-machine first pairing and Wear Installer 2 were not tested end to end by this build process.
