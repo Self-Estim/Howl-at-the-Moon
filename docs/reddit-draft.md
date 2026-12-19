@@ -17,13 +17,17 @@ I'm making a **testing release** available for feedback: phone **2.2.2-moon.2** 
 **Phone and shared controls**
 
 - **Independent privacy controls for phone and watch:** discreet labels, temporary reveal and always-show behavior, with matching eye icons accessible without scrolling into Settings. Hidden labels include current/prepared filenames, Recent files, Activity names and Wake selections. Temporary phone reveal clears when the app leaves the foreground; temporary watch reveal clears when leaving the page.
-- **Sleep timer:** choose a duration up to five hours, with presets, a countdown/progress display and start/stop/restart controls. Output fades during the final ten seconds before playback stops. Its countdown continues through pause and mute, and selected power values stay unchanged.
-- **One-time Wake timer:** schedule Player, Activity or Generator playback. Choose a separate Wake file or activity without changing ordinary selection/current playback. Arming captures the chosen settings, rate and powers, with a ten-second output ramp. Files start at the beginning. Wake is cancelled by a phone restart; a missed, muted, unavailable or interrupted start is not queued for a later retry.
 - **Gentle start:** an independently switchable software fade-in for starting/resuming/unmuting playback and newly ready outputs. It defaults on, taking one second at selected powers up to 30, or two seconds if either channel is higher. The Sleep fade and ten-second Wake ramp are separate.
 - **A/B power linkage:** chain-link toggles on phone and watch move the channels together while preserving their difference within the selected limits.
 - **Separate Auto increase linkage:** independently link the two channels' timing on a shared cadence, or use separate delays. Both link choices default on; Auto increase itself remains a separate on/off choice. Longer delay presets extend to 60 minutes. Zero-power channels are not automatically started.
 - **Separate Player, Activity and Generator rates:** saved 0.25×–4× controls with reset-to-1× icons. Generator's overall multiplier applies on top of its channel base speeds, with base/effective values displayed. Timer clocks and automatic-change timing stay in real time. Externally synchronized files retain their external timing.
 - **Recent files:** up to 20 entries with stable numbered aliases, stopped loading, individual Forget and Clear history controls. The phone can prepare a newly picked file while current playback continues, then switch when Play is pressed. Prepared and currently playing names are distinct and follow privacy settings.
+
+**Sleep/Wake timers**
+
+**Sleep timer:** choose a duration up to five hours, with presets, a countdown/progress display and start/stop/restart controls. Output fades during the final ten seconds before playback stops. Its countdown continues through pause and mute, and selected power values stay unchanged.
+
+**One-time Wake timer:** schedule Player, Activity or Generator playback. Choose a separate Wake file or activity without changing ordinary selection/current playback. Arming captures the chosen settings, rate and powers, with a ten-second output ramp. Files start at the beginning. Wake is cancelled by a phone restart; a missed, muted, unavailable or interrupted start is not queued for a later retry.
 
 Sleep/Wake needs particular care because a sleeping user may not notice changing electrode contact or an injury. The app includes a shared risk acknowledgment, shown on both devices; after acceptance it moves below the timer controls on subsequent openings. Wake's phone keypad starts closed, and the time fields offer arrows and remain scrollable while editing. The warning is being expanded for the **next version after moon.2** to read:
 
