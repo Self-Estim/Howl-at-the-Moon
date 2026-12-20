@@ -12,7 +12,7 @@ I'm making this **beta release** available for use and feedback: phone **2.2.2-m
 
 **[Downloads, release notes and known limitations](https://github.com/Self-Estim/Howl-at-the-Moon/releases/tag/moon.3)** · **[Illustrated installation guide](https://github.com/Self-Estim/Howl-at-the-Moon/blob/moon.3/docs/watch-installation.md)**
 
-### Additions beyond Howl 2.2.2
+### What additions were made beyond Howl 2.2.2 to create Howl at the Moon 2.2.2-moon.3:
 
 **Phone and shared controls**
 
