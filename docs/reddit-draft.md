@@ -8,7 +8,7 @@ Another feature of this release is the Sleep/Wake timers. You can set them to po
 
 **Safety Warning:** Sleeping while wired up for e-stim might be dangerous to your genitals! I heard of people falling asleep while wearing cock rings or rubber bands and their circulation was cut off, with the affected body part completely numbed by the strangulation so they didn't wake up from any pain. People have apparently lost important body parts that way during the night. If your anatomy gets twisted up in wires while you sleep and you lose circulation that way, it could also be very bad. So just be aware of this possible risk and decide if you want to accept it or not before falling asleep wired for e-stim! Other potential issues could be conductive gel drying during the night before the Wake feature activates, electrodes migrating away from where you placed them as you move around in your sleep or becoming unplugged, waking up to a live pin contact or a small hot spot on an electrode. Just thinking. There's a disclaimer on this to acknowledge in the app before using the Sleep or Wake feature.
 
-I'm making this **beta release** available for use and feedback: phone **2.2.2-moon.3** and its optional companion watch app Control **0.1.2**. The phone app works on its own; the Wear OS app is optional and appears on the watch as **Control**. There is no need to uninstall official Howl to use Howl at the Moon. Amethyst-Sysadmin will be releasing ongoing updates to the official Howl app, and we will all want to update and check those out.
+I'm making this **beta release** available for use and feedback: phone **2.2.2-moon.3** and its optional companion watch app Control **0.1.2**. The phone app works on its own; the Wear OS app is optional and appears on the watch as **Control**. There is no need to uninstall official Howl to use Howl at the Moon. Amethyst-Sysadmin will be releasing ongoing updates to the official Howl app, and we will all want to update and check those out. Only one or the other app be connected to your e-stim device at a time, and the Wear OS smartwatch app will only control Howl at the Moon, not Howl.
 
 **[Downloads, release notes and known limitations](https://github.com/Self-Estim/Howl-at-the-Moon/releases/tag/moon.3)** · **[Illustrated installation guide](https://github.com/Self-Estim/Howl-at-the-Moon/blob/moon.3/docs/watch-installation.md)**
 
@@ -45,7 +45,7 @@ I'm making this **beta release** available for use and feedback: phone **2.2.2-m
 
 **Installation and identity**
 
-- **Separate installation from Howl and Waveform**, with separate settings and permissions, the new Howl at the Moon icon, and matching signed phone/watch APKs. Moon's Control always targets Moon; Waveform's Controller can remain installed separately.
+- **Separate installation from Howl**, with separate settings and permissions, the new Howl at the Moon icon, and matching signed phone/watch APKs. Moon's Control always targets Moon; Waveform's Controller can remain installed separately.
 - **A single installation ZIP**, individual APKs, a standalone illustrated HTML guide, checksums, public signing certificate, source archive and testing notes. The optional Windows helper verifies the package, reuses trusted connections where possible, offers guided pairing/manual fallback, explains first install versus update, and refuses downgrades without uninstalling or clearing data. Wear Installer 2 is the phone-only watch-installation alternative.
 
 ### Testing and limits
