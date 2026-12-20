@@ -14,7 +14,7 @@ Another feature of this release is the Sleep/Wake timers. You can set them to po
 
 **Safety Warning:** Sleeping while wired up for e-stim might be dangerous to your genitals! I heard of people falling asleep while wearing cock rings or rubber bands and their circulation was cut off, with the affected body part completely numbed by the strangulation so they didn't wake up from any pain. People have apparently lost important body parts that way during the night. If your anatomy gets twisted up in wires while you sleep and you lose circulation that way, it could also be very bad. So just be aware of this possible risk and decide if you want to accept it or not before falling asleep wired for e-stim! Other potential issues could be conductive gel drying during the night before the Wake feature activates, electrodes migrating away from where you placed them as you move around in your sleep or becoming unplugged, waking up to a live pin contact or a small hot spot on an electrode. Just thinking. There's a disclaimer on this to acknowledge in the app before using the Sleep or Wake feature.
 
-I'm making a **testing release** available for use and feedback: phone **2.2.2-moon.2** and its optional companion watch app Control **0.1.1**. The phone app works on its own with new features including Sleep/Wake timers (please read safety warnings below before trying), discreet display modes and some others described below; the Wear OS app is optional and appears on the watch as **Control**.
+I'm making this **beta release** available for use and feedback: phone **2.2.2-moon.2** and its optional companion watch app Control **0.1.1**. The phone app works on its own; the Wear OS app is optional and appears on the watch as **Control**. There is no need to uninstall official Howl to use Howl at the Moon. Amethyst-Sysadmin will be releasing ongoing updates to the official Howl app, and we will all want to update and check those out.
 
 **[Downloads, release notes and known limitations](https://github.com/Self-Estim/Howl-at-the-Moon/releases/tag/moon.2)** · **[Illustrated installation guide](https://github.com/Self-Estim/Howl-at-the-Moon/blob/moon.2/docs/watch-installation.md)**
 
@@ -34,16 +34,6 @@ I'm making a **testing release** available for use and feedback: phone **2.2.2-m
 **Sleep timer:** choose a duration up to five hours, with presets, a countdown/progress display and start/stop/restart controls. Output fades during the final ten seconds before playback stops. Its countdown continues through pause and mute, and selected power values stay unchanged.
 
 **One-time Wake timer:** schedule Player, Activity or Generator playback. Choose a separate Wake file or activity without changing ordinary selection/current playback. Arming captures the chosen settings, rate and powers, with a ten-second output ramp. Files start at the beginning. Wake is cancelled by a phone restart; a missed, muted, unavailable or interrupted start is not queued for a later retry.
-
-Sleep/Wake needs particular care because a sleeping user may not notice changing electrode contact or an injury. The app includes a shared risk acknowledgment, shown on both devices; after acceptance it moves below the timer controls on subsequent openings. Wake's phone keypad starts closed, and the time fields offer arrows and remain scrollable while editing. The warning is being expanded for the **next version after moon.2** to read:
-
-> Warning: During sleep, electrodes and wires can migrate, become disconnected, entangle or strangulate body parts, creating unexpected results and risks of injury to areas which may have become desensitized/numb, making a user unable to feel the injury as it becomes more serious through the night. Conductive gels can also dry, creating unexpected results and risks of injury. Use Sleep or Wake features at your own risk.
-
-The acknowledgment reads:
-
-> I have read, understand, and accept these risks and agree to hold the app and device developers harmless if I experience adverse results and/or injury.
-
-That next update will require one fresh acceptance of the revised wording, shared between phone and watch. Moon.2 still contains the earlier warning.
 
 **Optional Wear OS controller**
 
